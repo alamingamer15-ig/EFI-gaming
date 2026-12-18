@@ -15,6 +15,7 @@ typedef uint16_t CHAR16;
 typedef uint64_t UINT64;
 typedef uint32_t UINT32;
 typedef uint16_t UINT16;
+typedef int16_t  INT16;
 typedef uint8_t  UINT8;
 typedef uintptr_t UINTN;
 typedef UINTN EFI_STATUS;
@@ -58,6 +59,7 @@ struct EFI_SIMPLE_TEXT_INPUT_PROTOCOL;
 struct EFI_SIMPLE_TEXT_OUTPUT_PROTOCOL;
 struct EFI_BOOT_SERVICES;
 struct EFI_RUNTIME_SERVICES;
+struct EFI_SYSTEM_TABLE;
 
 typedef EFI_STATUS (EFIAPI *EFI_INPUT_RESET)(
     struct EFI_SIMPLE_TEXT_INPUT_PROTOCOL *, BOOLEAN);
