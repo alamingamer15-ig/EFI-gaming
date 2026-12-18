@@ -26,25 +26,21 @@ This is a UEFI game launcher, **not an operating system or a traditional OS boot
 
 The project will still follow the UEFI specification and firmware interfaces.
 
-## Planned layout
+## Source layout
 
-GameLoader and the games are stored in **separate directories**:
+The GameLoader implementation and game implementations are kept in **separate directories** in the repository:
 
 ```text
-/boot/
-├── gameloader/
-│   ├── GameLoader.efi
-│   └── games.cfg
-└── games/
-    ├── dinogame.efi
-    └── another-game.efi
+EFI-gaming/
+├── GameLoader/
+│   └── ...
+└── Games/
+    ├── DinoGame/
+    │   └── ...
+    └── ...
 ```
 
-Example `games.cfg` entry:
-
-```ini
-Dino Game = /boot/games/dinogame.efi
-```
+Each game lives in its own directory under `Games/`. GameLoader is developed independently under `GameLoader/`.
 
 ## Controls
 
