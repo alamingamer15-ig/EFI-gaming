@@ -43,18 +43,6 @@ static void print(CHAR16 *text)
     g_st->ConOut->OutputString(g_st->ConOut, text);
 }
 
-static void print_ascii(const char *text)
-{
-    CHAR16 buffer[256];
-    UINTN i = 0;
-
-    while (text[i] && i < ARRAY_COUNT(buffer) - 1) {
-        buffer[i] = (UINT8)text[i];
-        ++i;
-    }
-    buffer[i] = 0;
-    print(buffer);
-}
 
 static void clear_screen(void)
 {
