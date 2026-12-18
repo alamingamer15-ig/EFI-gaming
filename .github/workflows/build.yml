@@ -5,11 +5,13 @@ on:
     branches: [main]
     paths:
       - "GameLoader/**"
+      - "BIOS/**"
       - "Games/**"
       - ".github/workflows/build.yml"
   pull_request:
     paths:
       - "GameLoader/**"
+      - "BIOS/**"
       - "Games/**"
       - ".github/workflows/build.yml"
   workflow_dispatch:
@@ -19,7 +21,7 @@ permissions:
 
 jobs:
   build:
-    name: Test, build, and package UEFI ISO
+    name: Test and build BIOS + UEFI images
     runs-on: ubuntu-latest
 
     steps:
@@ -29,7 +31,7 @@ jobs:
       - name: Install build tools
         run: |
           sudo apt-get update
-          sudo apt-get install --yes clang lld make dosfstools mtools xorriso
+          sudo apt-get install --yes clang lld llvm nasm make dosfstools mtools xorriso
 
       - name: Run GameLoader unit tests
         run: |
@@ -39,7 +41,7 @@ jobs:
             -o /tmp/gameloader-config-tests
           /tmp/gameloader-config-tests
 
-      - name: Build GameLoader
+      - name: Build UEFI GameLoader
         working-directory: GameLoader
         run: make
 
@@ -48,7 +50,15 @@ jobs:
           test -s GameLoader/build/BOOTX64.EFI
           file GameLoader/build/BOOTX64.EFI
 
-      - name: Create UEFI-bootable ISO
+      - name: Build 64-bit legacy BIOS bootstrap
+        working-directory: BIOS
+        run: |
+          make CC=clang LD=ld.lld OBJCOPY=llvm-objcopy
+          test -s build/bios.img
+          test "$(stat -c%s build/bios.img)" -eq 1474560
+          file build/boot.bin build/stage2.elf build/bios.img
+
+      - name: Create dual BIOS/UEFI ISO
         shell: bash
         run: |
           set -euo pipefail
@@ -57,7 +67,8 @@ jobs:
           ESP="$RUNNER_TEMP/efi-gaming-esp.img"
           ISO="$GITHUB_WORKSPACE/EFI-gaming-x86_64.iso"
 
-          mkdir -p "$STAGE"
+          mkdir -p "$STAGE/BIOS"
+          cp BIOS/build/bios.img "$STAGE/BIOS/bios.img"
           truncate -s 64M "$ESP"
           mkfs.vfat "$ESP"
 
@@ -65,10 +76,8 @@ jobs:
           mmd -i "$ESP" ::/EFI/BOOT
           mmd -i "$ESP" ::/EFI/EFI-gaming
           mmd -i "$ESP" ::/EFI/EFI-gaming/Games
-
           mcopy -i "$ESP" GameLoader/build/BOOTX64.EFI ::/EFI/BOOT/BOOTX64.EFI
 
-          # The launcher reads this file from the EFI-gaming directory.
           if [ -f GameLoader/games.cfg ]; then
             mcopy -i "$ESP" GameLoader/games.cfg ::/EFI/EFI-gaming/games.cfg
           else
@@ -76,7 +85,6 @@ jobs:
             mcopy -i "$ESP" "$RUNNER_TEMP/games.cfg" ::/EFI/EFI-gaming/games.cfg
           fi
 
-          # Include any game source-tree EFI binaries at their relative paths.
           if [ -d Games ]; then
             while IFS= read -r -d '' game; do
               relative="${game#Games/}"
@@ -96,9 +104,13 @@ jobs:
 
           cp "$ESP" "$STAGE/efi.img"
 
+          # BIOS uses a 1.44 MiB El Torito floppy-emulation image.
+          # UEFI uses a separate no-emulation FAT EFI System Partition image.
           xorriso -as mkisofs \
             -R -J -V EFI_GAMING \
             -o "$ISO" \
+            -b BIOS/bios.img \
+            -c boot.cat \
             -eltorito-alt-boot \
             -e efi.img \
             -no-emul-boot \
@@ -108,6 +120,13 @@ jobs:
           test -s "$ISO"
           file "$ISO"
 
+      - name: Upload BIOS image
+        uses: actions/upload-artifact@v4
+        with:
+          name: GameLoader-Legacy-BIOS-x86_64
+          path: BIOS/build/bios.img
+          if-no-files-found: error
+
       - name: Upload EFI application
         uses: actions/upload-artifact@v4
         with:
@@ -115,9 +134,9 @@ jobs:
           path: GameLoader/build/BOOTX64.EFI
           if-no-files-found: error
 
-      - name: Upload bootable ISO
+      - name: Upload dual-boot ISO
         uses: actions/upload-artifact@v4
         with:
-          name: EFI-gaming-x86_64-ISO
+          name: EFI-gaming-x86_64-BIOS-UEFI-ISO
           path: EFI-gaming-x86_64.iso
           if-no-files-found: error
