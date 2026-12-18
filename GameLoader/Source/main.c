@@ -1,9 +1,8 @@
 #include "uefi.h"
+#include "config.h"
 
 #define ARRAY_COUNT(a) (sizeof(a) / sizeof((a)[0]))
 #define MAX_GAMES 24
-#define NAME_CAP 64
-#define PATH_CAP 260
 #define CONFIG_CAP 8192
 
 static EFI_SYSTEM_TABLE *g_st;
@@ -29,11 +28,6 @@ static EFI_GUID g_simple_fs_guid = {
 static EFI_GUID g_file_info_guid = {
     0x09576E92, 0x6D3F, 0x11D2, {0x8E, 0x39, 0x00, 0xA0, 0xC9, 0x69, 0x72, 0x3B}
 };
-
-typedef struct {
-    CHAR16 name[NAME_CAP];
-    CHAR16 path[PATH_CAP];
-} GAME_ENTRY;
 
 static GAME_ENTRY g_games[MAX_GAMES];
 static UINTN g_game_count;
@@ -102,41 +96,6 @@ static UINTN navigate(UINTN selected, UINTN count, EFI_INPUT_KEY key)
     if (key.ScanCode == EFI_SCAN_DOWN)
         return (selected + 1) % count;
     return selected;
-}
-
-static BOOLEAN ascii_to_char16(const char *src, CHAR16 *dst, UINTN capacity)
-{
-    UINTN i = 0;
-    while (src[i]) {
-        if (i + 1 >= capacity || (UINT8)src[i] > 0x7F)
-            return 0;
-        dst[i] = (UINT8)src[i];
-        ++i;
-    }
-    dst[i] = 0;
-    return 1;
-}
-
-static void trim_ascii(char *text)
-{
-    UINTN start = 0;
-    UINTN end = 0;
-
-    while (text[start] == ' ' || text[start] == '\t')
-        ++start;
-    while (text[start + end])
-        ++end;
-    while (end && (text[start + end - 1] == ' ' ||
-                   text[start + end - 1] == '\t' ||
-                   text[start + end - 1] == '\r'))
-        --end;
-
-    UINTN i = 0;
-    while (i < end) {
-        text[i] = text[start + i];
-        ++i;
-    }
-    text[i] = 0;
 }
 
 static EFI_STATUS open_file(CHAR16 *path, EFI_FILE_PROTOCOL **file)
@@ -216,7 +175,6 @@ static EFI_STATUS read_whole_file(CHAR16 *path, void **buffer, UINTN *length)
 static void load_game_config(void)
 {
     static CHAR16 config_path[] = u"\\EFI\\EFI-gaming\\games.cfg";
-    char *config;
     void *raw = 0;
     UINTN length = 0;
 
@@ -230,52 +188,8 @@ static void load_game_config(void)
         return;
     }
 
-    config = (char *)raw;
-    config[length] = 0;
-
-    UINTN pos = 0;
-    while (pos < length && g_game_count < MAX_GAMES) {
-        char line[PATH_CAP + NAME_CAP + 2];
-        UINTN n = 0;
-
-        while (pos < length && config[pos] != '\n' &&
-               n < sizeof(line) - 1)
-            line[n++] = config[pos++];
-        if (pos < length && config[pos] == '\n')
-            ++pos;
-        line[n] = 0;
-        trim_ascii(line);
-
-        if (!line[0] || line[0] == '#')
-            continue;
-
-        char *separator = 0;
-        for (UINTN i = 0; line[i]; ++i) {
-            if (line[i] == '|') {
-                separator = &line[i];
-                break;
-            }
-        }
-        if (!separator)
-            continue;
-
-        *separator = 0;
-        char *name = line;
-        char *path = separator + 1;
-        trim_ascii(name);
-        trim_ascii(path);
-
-        if (!name[0] || path[0] != '\\')
-            continue;
-
-        GAME_ENTRY *entry = &g_games[g_game_count];
-        if (!ascii_to_char16(name, entry->name, NAME_CAP) ||
-            !ascii_to_char16(path, entry->path, PATH_CAP))
-            continue;
-
-        ++g_game_count;
-    }
-
+    g_game_count = parse_game_config((const char *)raw, length,
+                                     g_games, MAX_GAMES);
     g_st->BootServices->FreePool(raw);
 }
 
