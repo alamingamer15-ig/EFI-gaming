@@ -76,10 +76,6 @@ typedef EFI_STATUS (EFIAPI *EFI_SET_CURSOR_POSITION)(
 typedef EFI_STATUS (EFIAPI *EFI_ENABLE_CURSOR)(
     struct EFI_SIMPLE_TEXT_OUTPUT_PROTOCOL *, BOOLEAN);
 
-typedef struct {
-    INTN_dummy_do_not_use;
-} EFI_UNUSED_TYPE;
-
 typedef struct EFI_SIMPLE_TEXT_OUTPUT_PROTOCOL {
     EFI_TEXT_RESET Reset;
     EFI_OUTPUT_STRING OutputString;
