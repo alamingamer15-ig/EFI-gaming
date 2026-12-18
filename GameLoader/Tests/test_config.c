@@ -56,7 +56,8 @@ static void test_overlong_line_does_not_split_into_fake_entry(void)
 {
     char input[400];
     memset(input, 'A', sizeof(input));
-    memcpy(input + 280, "\nGood|\\EFI\\good.efi\n", 22);
+    const char *tail = "\nGood|\\EFI\\good.efi\n";
+    memcpy(input + 280, tail, strlen(tail));
     GAME_ENTRY games[2];
 
     assert(parse_game_config(input, 302, games, 2) == 1);
