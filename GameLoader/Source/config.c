@@ -92,7 +92,11 @@ UINTN parse_game_config(const char *data, UINTN length,
             !to_char16(path, candidate.path, GAME_PATH_CAP))
             continue;
 
-        entries[count++] = candidate;
+        for (UINTN i = 0; i < GAME_NAME_CAP; ++i)
+            entries[count].name[i] = candidate.name[i];
+        for (UINTN i = 0; i < GAME_PATH_CAP; ++i)
+            entries[count].path[i] = candidate.path[i];
+        ++count;
     }
 
     return count;
