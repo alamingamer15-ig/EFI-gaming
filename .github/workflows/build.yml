@@ -29,6 +29,14 @@ jobs:
           sudo apt-get update
           sudo apt-get install --yes clang lld make
 
+      - name: Run GameLoader unit tests
+        run: |
+          cc -std=c11 -Wall -Wextra -Werror \
+            -IGameLoader/Include \
+            GameLoader/Source/config.c GameLoader/Tests/test_config.c \
+            -o /tmp/gameloader-config-tests
+          /tmp/gameloader-config-tests
+
       - name: Build GameLoader
         working-directory: GameLoader
         run: make
