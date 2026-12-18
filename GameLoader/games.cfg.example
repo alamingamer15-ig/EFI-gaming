@@ -1,5 +1,5 @@
 # GameLoader games.cfg example
-# Copy this file to \\EFI\\EFI-gaming\\games.cfg on the EFI System Partition.
+# Copy this file to \EFI\EFI-gaming\games.cfg on the EFI System Partition.
 # Format: Display Name|absolute path from the filesystem root
 
-Example Game|\\EFI\\EFI-gaming\\Games\\ExampleGame\\ExampleGame.efi
+Example Game|\EFI\EFI-gaming\Games\ExampleGame\ExampleGame.efi
