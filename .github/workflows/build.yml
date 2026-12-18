@@ -94,11 +94,13 @@ jobs:
             done < <(find Games -type f -iname '*.efi' -print0)
           fi
 
+          cp "$ESP" "$STAGE/efi.img"
+
           xorriso -as mkisofs \
             -R -J -V EFI_GAMING \
             -o "$ISO" \
             -eltorito-alt-boot \
-            -e "$ESP" \
+            -e efi.img \
             -no-emul-boot \
             -isohybrid-gpt-basdat \
             "$STAGE"
