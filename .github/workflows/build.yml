@@ -122,6 +122,9 @@ jobs:
           test -s "$ISO"
           file "$ISO"
 
+      - name: Test BIOS El Torito ISO boot in QEMU
+        run: bash BIOS/tests/qemu-iso-boot.sh
+
       - name: Upload BIOS image
         uses: actions/upload-artifact@v4
         with:
