@@ -1,60 +1,55 @@
 # EFI-gaming
 
-**Forget gaming in Windows. We're gaming in EFI.**
+**Forget gaming in Windows. We're gaming in firmware.**
 
-EFI-gaming is an early-stage project exploring games that run directly in a UEFI environment, without needing an operating system to be running first.
+EFI-gaming is an early-stage project exploring standalone games that run directly on x86-64 firmware boot paths, without an operating system.
 
-The project is centered around **GameLoader**, a UEFI application that provides a menu for launching other UEFI games.
+The repository is developing two boot paths:
 
-## How it works
+- **UEFI:** GameLoader is a UEFI application and launches separate EFI applications.
+- **Legacy BIOS / CSM:** a custom BIOS bootstrap loads a second stage, enters x86-64 long mode, and transfers control to 64-bit code.
 
-- GameLoader runs as a UEFI application.
-- Each game is a separate `.efi` application.
-- GameLoader reads a configuration file that lists the available games.
-- When a game exits normally, control returns to GameLoader.
+This is not an operating system. GameLoader does not hand off to an OS kernel.
 
-This is a UEFI game launcher, **not an operating system or a traditional OS bootloader**. It does not load or hand off control to a kernel.
+## Legacy BIOS / CSM
 
-## Project goals
+The `BIOS/` directory contains the initial legacy-BIOS bootstrap:
 
-- Build for **x86-64 UEFI** first.
-- Write the project in **C**.
-- Develop our own UEFI definitions and support layer instead of depending on GNU-EFI or EDK II.
-- Provide a simple keyboard-driven game menu.
-- Launch individual EFI games and return to the menu when they exit.
-- Add basic firmware power options, such as reboot and shutdown.
+1. The BIOS loads a 512-byte boot sector.
+2. The boot sector loads the second stage from the BIOS boot image.
+3. The second stage enables A20, builds identity-mapped paging structures, and enters 64-bit long mode.
+4. A freestanding x86-64 C entry point writes a status screen.
 
-The project will still follow the UEFI specification and firmware interfaces.
+The bootstrap is deliberately split into a small 16-bit firmware entry and a 64-bit execution environment. **Games and GameLoader are intended to be x86-64; the 16-bit code exists only because legacy BIOS starts in real mode.**
+
+The current BIOS stage is a bring-up milestone, not a finished launcher: the interactive GameLoader menu, bootable-game image format, and game handoff/return contract are not implemented yet. A game is intended to be an independently bootable x86-64 image, not an ordinary library or child process.
+
+Build the BIOS image:
+
+```sh
+make -C BIOS CC=clang LD=ld.lld OBJCOPY=llvm-objcopy
+```
+
+Output: `BIOS/build/bios.img` (1.44 MiB El Torito floppy-emulation image).
+
+## UEFI
+
+The UEFI implementation remains under `GameLoader/`. It builds `BOOTX64.EFI` and currently launches other UEFI applications through firmware services.
 
 ## Source layout
 
-The GameLoader implementation and game implementations are kept in **separate directories** in the repository:
-
 ```text
 EFI-gaming/
-├── GameLoader/
-│   └── ...
-└── Games/
-    ├── DinoGame/
-    │   └── ...
-    └── ...
+├── BIOS/          # Legacy BIOS bootstrap and x86-64 stage
+├── GameLoader/    # UEFI GameLoader implementation
+└── Games/         # Separate game source directories
 ```
 
-Each game lives in its own directory under `Games/`. GameLoader is developed independently under `GameLoader/`.
-
-## Controls
-
-| Key | Action |
-| --- | --- |
-| ↑ / ↓ | Navigate the game list |
-| Enter | Launch the selected game |
-| Esc (menu) | Open the power options |
-
-Games can use Esc to return to GameLoader, provided they handle the key and exit back to the launcher.
+GameLoader and game source code stay in separate directories.
 
 ## Status
 
-**Early development.** The design and project structure are being worked out. Build instructions and releases will be added when they are ready.
+**Early development.** The CI workflow builds the UEFI application and the BIOS long-mode bootstrap, then packages them into a dual BIOS/UEFI ISO. The BIOS path still needs runtime validation on a CSM machine or emulator, followed by the actual launcher and game-image handoff implementation.
 
 ---
 
