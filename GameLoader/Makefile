@@ -3,7 +3,7 @@ LLD_LINK ?= lld-link
 
 BUILD_DIR := build
 TARGET := $(BUILD_DIR)/BOOTX64.EFI
-OBJECT := $(BUILD_DIR)/main.obj
+OBJECTS := $(BUILD_DIR)/main.obj $(BUILD_DIR)/config.obj
 SOURCE := Source/main.c
 INCLUDE := Include
 
@@ -18,12 +18,16 @@ LDFLAGS := /subsystem:efi_application /entry:efi_main /nodefaultlib \
 
 all: $(TARGET)
 
-$(TARGET): $(OBJECT)
-	$(LLD_LINK) $(LDFLAGS) $(OBJECT)
+$(TARGET): $(OBJECTS)
+	$(LLD_LINK) $(LDFLAGS) $(OBJECTS)
 
-$(OBJECT): $(SOURCE) $(INCLUDE)/uefi.h
+$(BUILD_DIR)/main.obj: $(SOURCE) $(INCLUDE)/uefi.h $(INCLUDE)/config.h
 	mkdir -p $(BUILD_DIR)
-	$(CLANG) $(CFLAGS) -c $(SOURCE) -o $(OBJECT)
+	$(CLANG) $(CFLAGS) -c $(SOURCE) -o $@
+
+$(BUILD_DIR)/config.obj: Source/config.c $(INCLUDE)/uefi.h $(INCLUDE)/config.h
+	mkdir -p $(BUILD_DIR)
+	$(CLANG) $(CFLAGS) -c Source/config.c -o $@
 
 clean:
 	rm -rf $(BUILD_DIR)
