@@ -5,10 +5,12 @@ on:
     branches: [main]
     paths:
       - "GameLoader/**"
+      - "Games/**"
       - ".github/workflows/build.yml"
   pull_request:
     paths:
       - "GameLoader/**"
+      - "Games/**"
       - ".github/workflows/build.yml"
   workflow_dispatch:
 
@@ -17,7 +19,7 @@ permissions:
 
 jobs:
   build:
-    name: Build x86-64 UEFI application
+    name: Test, build, and package UEFI ISO
     runs-on: ubuntu-latest
 
     steps:
@@ -27,7 +29,7 @@ jobs:
       - name: Install build tools
         run: |
           sudo apt-get update
-          sudo apt-get install --yes clang lld make
+          sudo apt-get install --yes clang lld make dosfstools mtools xorriso
 
       - name: Run GameLoader unit tests
         run: |
@@ -46,9 +48,74 @@ jobs:
           test -s GameLoader/build/BOOTX64.EFI
           file GameLoader/build/BOOTX64.EFI
 
+      - name: Create UEFI-bootable ISO
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          STAGE="$RUNNER_TEMP/efi-gaming-iso"
+          ESP="$RUNNER_TEMP/efi-gaming-esp.img"
+          ISO="$GITHUB_WORKSPACE/EFI-gaming-x86_64.iso"
+
+          mkdir -p "$STAGE"
+          truncate -s 64M "$ESP"
+          mkfs.vfat "$ESP"
+
+          mmd -i "$ESP" ::/EFI
+          mmd -i "$ESP" ::/EFI/BOOT
+          mmd -i "$ESP" ::/EFI/EFI-gaming
+          mmd -i "$ESP" ::/EFI/EFI-gaming/Games
+
+          mcopy -i "$ESP" GameLoader/build/BOOTX64.EFI ::/EFI/BOOT/BOOTX64.EFI
+
+          # The launcher reads this file from the EFI-gaming directory.
+          if [ -f GameLoader/games.cfg ]; then
+            mcopy -i "$ESP" GameLoader/games.cfg ::/EFI/EFI-gaming/games.cfg
+          else
+            : > "$RUNNER_TEMP/games.cfg"
+            mcopy -i "$ESP" "$RUNNER_TEMP/games.cfg" ::/EFI/EFI-gaming/games.cfg
+          fi
+
+          # Include any game source-tree EFI binaries at their relative paths.
+          if [ -d Games ]; then
+            while IFS= read -r -d '' game; do
+              relative="${game#Games/}"
+              destination="::/EFI/EFI-gaming/Games/${relative}"
+              parent="$(dirname "$relative")"
+              if [ "$parent" != "." ]; then
+                IFS='/' read -r -a parts <<< "$parent"
+                current="::/EFI/EFI-gaming/Games"
+                for part in "${parts[@]}"; do
+                  current="$current/$part"
+                  mmd -i "$ESP" "$current" 2>/dev/null || true
+                done
+              fi
+              mcopy -i "$ESP" "$game" "$destination"
+            done < <(find Games -type f -iname '*.efi' -print0)
+          fi
+
+          xorriso -as mkisofs \
+            -R -J -V EFI_GAMING \
+            -o "$ISO" \
+            -eltorito-alt-boot \
+            -e "$ESP" \
+            -no-emul-boot \
+            -isohybrid-gpt-basdat \
+            "$STAGE"
+
+          test -s "$ISO"
+          file "$ISO"
+
       - name: Upload EFI application
         uses: actions/upload-artifact@v4
         with:
           name: GameLoader-BOOTX64
           path: GameLoader/build/BOOTX64.EFI
+          if-no-files-found: error
+
+      - name: Upload bootable ISO
+        uses: actions/upload-artifact@v4
+        with:
+          name: EFI-gaming-x86_64-ISO
+          path: EFI-gaming-x86_64.iso
           if-no-files-found: error
