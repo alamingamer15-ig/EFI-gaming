@@ -31,7 +31,7 @@ jobs:
       - name: Install build tools
         run: |
           sudo apt-get update
-          sudo apt-get install --yes clang lld llvm nasm make dosfstools mtools xorriso
+          sudo apt-get install --yes clang lld llvm nasm make dosfstools mtools xorriso qemu-system-x86
 
       - name: Run GameLoader unit tests
         run: |
@@ -54,6 +54,8 @@ jobs:
         working-directory: BIOS
         run: |
           make CC=clang LD=ld.lld OBJCOPY=llvm-objcopy
+          make test-layout
+          make test-qemu
           test -s build/bios.img
           test "$(stat -c%s build/bios.img)" -eq 1474560
           file build/boot.bin build/stage2.elf build/bios.img
