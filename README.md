@@ -10,7 +10,7 @@ The project is centered around **GameLoader**, a UEFI application that provides 
 
 - GameLoader runs as a UEFI application.
 - Each game is a separate `.efi` application.
-- GameLoader discovers the available games from a configuration file and lets the user choose one to launch.
+- GameLoader reads a configuration file that lists the available games.
 - When a game exits normally, control returns to GameLoader.
 
 This is a UEFI game launcher, **not an operating system or a traditional OS bootloader**. It does not load or hand off control to a kernel.
@@ -28,12 +28,14 @@ The project will still follow the UEFI specification and firmware interfaces.
 
 ## Planned layout
 
-An example layout for the game files and configuration:
+GameLoader and the games are stored in **separate directories**:
 
 ```text
-/boot/gameloader/
-├── games.cfg
-└── EFI/
+/boot/
+├── gameloader/
+│   ├── GameLoader.efi
+│   └── games.cfg
+└── games/
     ├── dinogame.efi
     └── another-game.efi
 ```
@@ -41,7 +43,7 @@ An example layout for the game files and configuration:
 Example `games.cfg` entry:
 
 ```ini
-Dino Game = /boot/gameloader/EFI/dinogame.efi
+Dino Game = /boot/games/dinogame.efi
 ```
 
 ## Controls
