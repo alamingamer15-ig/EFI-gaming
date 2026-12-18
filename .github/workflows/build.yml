@@ -1,0 +1,46 @@
+name: Build GameLoader
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "GameLoader/**"
+      - ".github/workflows/build.yml"
+  pull_request:
+    paths:
+      - "GameLoader/**"
+      - ".github/workflows/build.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build x86-64 UEFI application
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Install build tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes clang lld make
+
+      - name: Build GameLoader
+        working-directory: GameLoader
+        run: make
+
+      - name: Verify EFI output
+        run: |
+          test -s GameLoader/build/BOOTX64.EFI
+          file GameLoader/build/BOOTX64.EFI
+
+      - name: Upload EFI application
+        uses: actions/upload-artifact@v4
+        with:
+          name: GameLoader-BOOTX64
+          path: GameLoader/build/BOOTX64.EFI
+          if-no-files-found: error
