@@ -197,9 +197,13 @@ static EFI_STATUS read_whole_file(CHAR16 *path, void **buffer, UINTN *length)
 
     data_size = (UINTN)info->FileSize;
     g_st->BootServices->FreePool(info);
+    if (data_size == (UINTN)(~(UINTN)0)) {
+        file->Close(file);
+        return EFI_ABORTED;
+    }
 
     status = g_st->BootServices->AllocatePool(EFI_LOADER_DATA,
-                                               data_size ? data_size : 1,
+                                               data_size + 1,
                                                &data);
     if (EFI_ERROR(status)) {
         file->Close(file);
@@ -215,6 +219,7 @@ static EFI_STATUS read_whole_file(CHAR16 *path, void **buffer, UINTN *length)
         return EFI_ABORTED;
     }
 
+    ((UINT8 *)data)[data_size] = 0;
     *buffer = data;
     *length = data_size;
     return EFI_SUCCESS;
@@ -350,7 +355,6 @@ static void games_screen(void)
 
     UINTN selected = 0;
     for (;;) {
-        draw_menu(u"Games", (CHAR16 **)g_games, 0, 0);
         clear_screen();
         set_color(0x0F);
         print(u"Games\r\n----------------------------------------\r\n");
