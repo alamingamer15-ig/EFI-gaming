@@ -22,6 +22,11 @@ bios_edd_transfer:
     push r13
     push r14
     push r15
+    mov al, 'I'
+    out 0xe9, al
+    mov al, [rel bios_boot_drive]
+    ; Emit the saved firmware drive as two ASCII hex digits.
+    call bios_debug_hex8
     mov r15, rdi
     mov r13d, esi
     mov r12, rdx
@@ -146,13 +151,25 @@ bios_count_mark:
     mov al, [dap + 2]
     out 0xe9, al
     pop ax
+    mov al, 'P'
+    out 0xe9, al
     sti
     int 0x13
+    mov [bios_return_ah - 0x8000], ah
     mov al, 'D'
     out 0xe9, al
     pushf
     cli
     pop ax
+    mov [bios_return_flags - 0x8000], al
+    mov al, 'F'
+    out 0xe9, al
+    mov al, [bios_return_flags - 0x8000]
+    call bios_debug_hex8
+    mov al, 'h'
+    out 0xe9, al
+    mov al, [bios_return_ah - 0x8000]
+    call bios_debug_hex8
     xor dx, dx
     mov ds, dx
     test al, 1
@@ -224,6 +241,30 @@ bios_bad:
     mov eax, -1
     ret
 
+bios_debug_hex8:
+    push ax
+    push bx
+    mov bl, al
+    shr al, 4
+    call bios_debug_nibble
+    mov al, bl
+    and al, 0x0f
+    call bios_debug_nibble
+    pop bx
+    pop ax
+    ret
+bios_debug_nibble:
+    and al, 0x0f
+    cmp al, 9
+    jbe .digit
+    add al, 'A' - 10
+    jmp .emit
+.digit:
+    add al, '0'
+.emit:
+    out 0xe9, al
+    ret
+
 align 8
 pm32_pointer:
     dq pm32_entry
@@ -245,6 +286,8 @@ request_lba: dq 0
 saved_rsp: dq 0
 request_status: db 0
 request_write: db 0
+bios_return_ah: db 0
+bios_return_flags: db 0
 bios_boot_drive: db 0
 bios_partition_start: dd 0
 bios_partition_size: dd 0
