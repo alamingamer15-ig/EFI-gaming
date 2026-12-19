@@ -123,6 +123,8 @@ bios_drive_other:
     mov al, 'X'
 bios_drive_mark:
     out 0xe9, al
+    mov al, dl
+    out 0xe9, al
     cmp byte [dap], 0x10
     jne bios_dap_bad
     mov al, 'S'
@@ -131,6 +133,8 @@ bios_dap_bad:
     mov al, '!'
 bios_dap_mark:
     out 0xe9, al
+    mov al, [dap]
+    out 0xe9, al
     cmp word [dap + 2], 1
     jne bios_count_bad
     mov al, '1'
@@ -138,6 +142,8 @@ bios_dap_mark:
 bios_count_bad:
     mov al, '!'
 bios_count_mark:
+    out 0xe9, al
+    mov al, [dap + 2]
     out 0xe9, al
     pop ax
     sti
