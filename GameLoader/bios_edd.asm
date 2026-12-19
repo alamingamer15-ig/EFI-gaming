@@ -99,12 +99,12 @@ rm16_entry:
     mov al, 'S'
     out 0xe9, al
     lidt [real_idtr]
-    o32 lgdt [bios_saved_gdtr]
-    ; Stage two is loaded at physical 0x8000. These offsets are relative
-    ; to that base, so use segment 0x0800 (not segment zero).
+    ; Stage two is loaded at physical 0x8000. Keep DS=0800 and use
+    ; offsets relative to that base for every stage-two data access.
     mov ax, 0x0800
     mov ds, ax
     mov es, ax
+    o32 lgdt [bios_saved_gdtr - 0x8000]
     mov al, 'T'
     out 0xe9, al
     mov si, dap - 0x8000
@@ -135,7 +135,7 @@ bios_drive_mark:
     out 0xe9, al
     mov al, dl
     out 0xe9, al
-    cmp byte [dap], 0x10
+    cmp byte [dap - 0x8000], 0x10
     jne bios_dap_bad
     mov al, 'S'
     jmp bios_dap_mark
@@ -143,9 +143,9 @@ bios_dap_bad:
     mov al, '!'
 bios_dap_mark:
     out 0xe9, al
-    mov al, [dap]
+    mov al, [dap - 0x8000]
     out 0xe9, al
-    cmp word [dap + 2], 1
+    cmp word [dap - 0x8000 + 2], 1
     jne bios_count_bad
     mov al, '1'
     jmp bios_count_mark
@@ -153,7 +153,7 @@ bios_count_bad:
     mov al, '!'
 bios_count_mark:
     out 0xe9, al
-    mov al, [dap + 2]
+    mov al, [dap - 0x8000 + 2]
     out 0xe9, al
     pop ax
     mov al, 'P'
@@ -179,9 +179,7 @@ bios_count_mark:
     call bios_debug_hex8
     test bl, 1
     setnz byte [request_status - 0x8000]
-    xor ax, ax
-    mov ds, ax
-    o32 lgdt [gdt_descriptor]
+    o32 lgdt [gdt_descriptor - 0x8000]
     mov eax, cr0
     or eax, 1
     mov cr0, eax
