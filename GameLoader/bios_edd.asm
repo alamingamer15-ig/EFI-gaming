@@ -87,8 +87,10 @@ rm16_entry:
     mov ah, 0x43
     mov al, 0
 bios_invoke:
+    push ax
     mov al, 'C'
     out 0xe9, al
+    pop ax
     sti
     int 0x13
     mov al, 'D'
