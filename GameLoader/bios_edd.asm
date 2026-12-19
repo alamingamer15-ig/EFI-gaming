@@ -79,13 +79,15 @@ rm16_entry:
     mov ah, 0x43
     mov al, 0
 .invoke:
+    sti
     int 0x13
     pushf
-    xor ax, ax
-    mov ds, ax
-    popf
-    setc byte [request_status]
     cli
+    pop ax
+    xor dx, dx
+    mov ds, dx
+    test al, 1
+    setnz byte [request_status]
     mov eax, cr0
     or eax, 1
     mov cr0, eax
