@@ -97,17 +97,17 @@ rm16_entry:
     o32 lgdt [bios_saved_gdtr]
     mov al, 'T'
     out 0xe9, al
-    mov si, dap
-    mov eax, [request_lba]
-    mov [dap + 8], eax
-    mov eax, [request_lba + 4]
-    mov [dap + 12], eax
-    mov dl, [bios_boot_drive]
+    mov si, dap - 0x8000
+    mov eax, [request_lba - 0x8000]
+    mov [dap - 0x8000 + 8], eax
+    mov eax, [request_lba - 0x8000 + 4]
+    mov [dap - 0x8000 + 12], eax
+    mov dl, [bios_boot_drive - 0x8000]
     mov al, 'U'
     out 0xe9, al
     xor ax, ax
     mov ah, 0x42
-    cmp byte [request_write], 0
+    cmp byte [request_write - 0x8000], 0
     je bios_invoke
     mov ah, 0x43
     mov al, 0
@@ -156,8 +156,10 @@ bios_count_mark:
     xor dx, dx
     mov ds, dx
     test al, 1
-    setnz byte [request_status]
-    o32 lgdt [gdt_descriptor]
+    mov ax, 0x0800
+    mov ds, ax
+    setnz byte [request_status - 0x8000]
+    o32 lgdt [gdt_descriptor - 0x8000]
     mov eax, cr0
     or eax, 1
     mov cr0, eax
