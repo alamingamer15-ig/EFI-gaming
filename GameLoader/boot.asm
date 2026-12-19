@@ -1,39 +1,43 @@
 BITS 16
 ORG 0x7C00
 start:
- cli
- xor ax,ax
- mov ds,ax
- mov es,ax
- mov ss,ax
- mov sp,0x7C00
- sti
- mov [drive],dl
- mov si,dap
- mov dl,[drive]
- mov ah,0x42
- int 0x13
- jc error
- mov dl,[drive]
- jmp 0:0x8000
+    cli
+    xor ax, ax
+    mov ds, ax
+    mov es, ax
+    mov ss, ax
+    mov sp, 0x7C00
+    sti
+    mov [drive], dl
+    mov [0x0500], dl             ; Preserve BIOS boot drive for the EDD thunk.
+    mov si, dap
+    mov dl, [drive]
+    mov ah, 0x42
+    int 0x13
+    jc error
+    mov dl, [drive]
+    jmp 0:0x8000
 error:
- mov si,msg
-.loop: lodsb
- test al,al
- jz .halt
- mov ah,0x0e
- int 0x10
- jmp .loop
-.halt: cli
- hlt
- jmp .halt
+    mov si, msg
+.loop:
+    lodsb
+    test al, al
+    jz .halt
+    mov ah, 0x0e
+    int 0x10
+    jmp .loop
+.halt:
+    cli
+    hlt
+    jmp .halt
 drive db 0
 align 4
-dap: db 0x10,0
- dw 64
- dw 0x8000,0
- dq 1
-msg db 'BIOS EDD read failed',0
+dap:
+    db 0x10, 0
+    dw 64
+    dw 0x8000, 0
+    dq 1
+msg db 'BIOS EDD read failed', 0
 times 446-($-$$) db 0
 times 64 db 0
 dw 0xaa55
