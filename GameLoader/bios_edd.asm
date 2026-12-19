@@ -66,13 +66,13 @@ bios_loop:
     mov word [abs RM_DAP], 0x0010
     mov word [abs RM_DAP + 2], 1
     mov word [abs RM_DAP + 4], 0
-    mov word [abs RM_DAP + 6], 0x5000
+    mov word [abs RM_DAP + 6], 0x4000
     mov [abs RM_DAP + 8], r15
     mov dword [abs RM_DAP + 12], 0
     test r14d, r14d
     jz .do_read
     mov rsi, r12
-    mov edi, 0x50000
+    mov edi, 0x40000
     mov ecx, 512
     rep movsb
 .do_read:
@@ -233,7 +233,7 @@ lm64_return:
     jne bios_bad_after
     test r14d, r14d
     jnz bios_advance
-    mov esi, 0x50000
+    mov esi, 0x40000
     mov rdi, r12
     mov ecx, 512
     rep movsb
