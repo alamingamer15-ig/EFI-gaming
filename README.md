@@ -18,7 +18,7 @@ Runtime block I/O uses BIOS Enhanced Disk Drive services (INT 13h extensions). T
 
 EDD support is a firmware capability: the machine's BIOS/CSM must expose the boot device through INT 13h extensions and support 64-bit LBA packets. This is not a native xHCI/USB host-controller driver, and it cannot access a device that firmware does not expose after boot.
 
-The EXT2/block implementation is adapted from the author's openDNX driver. **Co-authored by @alamingamer15-ig.** The EXT2 source in this repository is dual-licensed under GPL-2.0-only OR GPL-3.0-only; see the file-level SPDX notices and the included GPL-2.0 license text. The rest of this repository remains under its existing GPL-3.0 license.
+The EXT2 driver is adapted from the author's openDNX driver. **Co-authored by @alamingamer15-ig.** The EXT2 source in this repository is dual-licensed under GPL-2.0-only OR GPL-3.0-only; see the file-level SPDX notices and the included GPL-2.0 license text. The rest of this repository remains under its existing GPL-3.0 license.
 
 The EXT2 driver has a limited feature set and should not be trusted with valuable save data until its write paths and crash consistency have been audited and tested.
 
