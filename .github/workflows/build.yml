@@ -1,65 +1,30 @@
 name: Build Legacy BIOS GameLoader
-
 on:
   push:
     branches: [main]
-    paths:
-      - "GameLoader/**"
-      - "Games/**"
-      - ".github/workflows/build.yml"
+    paths: ["GameLoader/**", "Games/**", "README.md", ".github/workflows/build.yml"]
   pull_request:
-    paths:
-      - "GameLoader/**"
-      - "Games/**"
-      - ".github/workflows/build.yml"
+    paths: ["GameLoader/**", "Games/**", "README.md", ".github/workflows/build.yml"]
   workflow_dispatch:
-
 permissions:
   contents: read
-
 jobs:
   build:
-    name: Build and test x86-64 Legacy BIOS GameLoader
     runs-on: ubuntu-latest
     steps:
-      - name: Check out repository
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
       - name: Install build tools
         run: |
           sudo apt-get update
-          sudo apt-get install --yes clang lld llvm nasm make dosfstools mtools xorriso qemu-system-x86
-      - name: Build and test Legacy BIOS GameLoader
+          sudo apt-get install --yes clang lld llvm nasm make e2fsprogs fdisk util-linux qemu-system-x86
+      - name: Build and test
         working-directory: GameLoader
         run: |
           make CC=clang LD=ld.lld OBJCOPY=llvm-objcopy
-          make test-layout
-          make test-qemu
-          test -s build/bios.img
-          test "$(stat -c%s build/bios.img)" -eq 1474560
+          make test
           file build/boot.bin build/stage2.elf build/bios.img
-      - name: Create BIOS-only bootable ISO
-        run: |
-          set -euo pipefail
-          STAGE="$RUNNER_TEMP/bootable-gaming-iso"
-          ISO="$GITHUB_WORKSPACE/bootable-gaming-x86_64.iso"
-          mkdir -p "$STAGE/GameLoader"
-          cp GameLoader/build/bios.img "$STAGE/GameLoader/bios.img"
-          xorriso -as mkisofs -R -J -V BOOTABLE_GAMING -o "$ISO" -b GameLoader/bios.img -c boot.cat "$STAGE"
-          test -s "$ISO"
-          file "$ISO"
-      - name: Test BIOS El Torito ISO boot in QEMU
-        env:
-          ISO_PATH: bootable-gaming-x86_64.iso
-        run: bash GameLoader/tests/qemu-iso-boot.sh
-      - name: Upload BIOS boot image
-        uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v4
         with:
-          name: bootable-gaming-legacy-bios-x86_64
+          name: bootable-gaming-bios-x86_64-ext2
           path: GameLoader/build/bios.img
-          if-no-files-found: error
-      - name: Upload BIOS-only ISO
-        uses: actions/upload-artifact@v4
-        with:
-          name: bootable-gaming-x86_64-iso
-          path: bootable-gaming-x86_64.iso
           if-no-files-found: error
