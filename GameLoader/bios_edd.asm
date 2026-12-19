@@ -7,7 +7,7 @@ global bios_partition_size
 global bios_partition_type
 extern gdt_descriptor
 
-%define RM_DRIVE  0x0600
+%define RM_DRIVE  0x0500
 %define RM_WRITE  0x0604
 %define RM_STATUS 0x0605
 %define RM_FLAGS  0x0606
@@ -38,8 +38,8 @@ bios_edd_transfer:
 bios_loop:
     test r13d, r13d
     jz bios_ok
-    mov al, [rel bios_boot_drive]
-    mov byte [abs RM_DRIVE], al
+    ; Stage two saved the BIOS-supplied DL at 0000:0500 before changing modes.
+    ; Reuse that canonical handoff slot instead of a second scratch byte.
     mov byte [abs RM_WRITE], r14b
     mov byte [abs RM_STATUS], 0
     mov word [abs RM_DAP], 0x0010
