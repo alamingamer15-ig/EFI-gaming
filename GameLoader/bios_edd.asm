@@ -65,6 +65,10 @@ rm16_entry:
     mov ss, ax
     mov sp, 0x7000
     mov si, dap
+    mov eax, [request_lba]
+    mov [dap + 8], eax
+    mov eax, [request_lba + 4]
+    mov [dap + 12], eax
     mov dl, [0x0500]
     mov ah, 0x42
     cmp byte [request_write], 0
@@ -73,6 +77,10 @@ rm16_entry:
     mov al, 0
 .invoke:
     int 0x13
+    pushf
+    xor ax, ax
+    mov ds, ax
+    popf
     setc byte [request_status]
     cli
     mov eax, cr0
