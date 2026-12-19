@@ -78,6 +78,7 @@ rm16_entry:
     mov es, ax
     mov ss, ax
     mov sp, 0x7C00
+    lidt [real_idtr]
     mov si, dap
     mov eax, [request_lba]
     mov [dap + 8], eax
@@ -177,6 +178,10 @@ pm32_pointer:
 lm64_pointer:
     dd lm64_return
     dw 0x08
+align 4
+real_idtr:
+    dw 0x03ff
+    dd 0
 align 4
 dap:
     db 0x10, 0
