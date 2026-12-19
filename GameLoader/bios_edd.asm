@@ -77,7 +77,7 @@ rm16_entry:
     mov ds, ax
     mov es, ax
     mov ss, ax
-    mov sp, 0x7000
+    mov sp, 0x7C00
     mov si, dap
     mov eax, [request_lba]
     mov [dap + 8], eax
