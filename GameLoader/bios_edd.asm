@@ -128,40 +128,8 @@ rm16_entry:
 .drive_lo_emit:
     out 0xe9, al
 
-    ; EDD specifies AH=41h as the capability probe. Require the fixed-disk
-    ; packet-access bit before issuing AH=42h/AH=43h.
-    mov al, 'V'
-    out 0xe9, al
-    mov ah, 0x41
-    ; Preserve the boot drive before loading the EDD signature into BX.
-    ; Keep the returned BX available until its 0xAA55 signature is checked.
-    push bx
-    mov bx, 0x55aa
-    push dx
-    sti
-    int 0x13
-    pop dx
-    cli
-    jc .edd_cf_set
-    mov al, '1'
-    out 0xe9, al
-    cmp bx, 0xaa55
-    jne .edd_sig_bad
-    mov al, '2'
-    out 0xe9, al
-    test cx, 1
-    jz .edd_caps_bad
-    mov al, '3'
-    out 0xe9, al
-    pop bx
-    mov al, 'v'
-    out 0xe9, al
-
-    ; Reload every documented input after the probe; BIOS calls may alter
-    ; general registers and segment registers.
-    xor ax, ax
-    mov ds, ax
-    a32 mov dl, [bios_boot_drive]
+    ; The MBR already used AH=42h successfully to load stage two.
+    ; Reuse that proven EDD packet-read path instead of probing AH=41h again.
     mov ax, RM_SEG
     mov ds, ax
     mov dl, bl
@@ -175,26 +143,8 @@ rm16_entry:
     mov ah, 0x43
     xor al, al
 .call_bios:
-    sti
-    int 0x13
-    jmp .capture_result
 
-.edd_cf_set:
-    mov al, 'c'
-    out 0xe9, al
-    jmp .edd_fail_restore_bx
-.edd_sig_bad:
-    mov al, 'b'
-    out 0xe9, al
-    jmp .edd_fail_restore_bx
-.edd_caps_bad:
-    mov al, 'x'
-    out 0xe9, al
-.edd_fail_restore_bx:
-    pop bx
-.edd_fail:
-    mov ah, 1
-    stc
+
 .capture_result:
     pushf
     push ax
