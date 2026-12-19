@@ -4,13 +4,13 @@
 
 bootable-gaming is an early-stage project for standalone games that boot directly on x86-64 PCs through **legacy BIOS / CSM**, without an operating system.
 
-There is one boot path: legacy BIOS. The UEFI implementation has been removed.
+There is one boot path: legacy BIOS. The UEFI implementation has been removed. The `GameLoader/` directory now contains the legacy BIOS bootloader source.
 
-This is not an operating system. The GameLoader is firmware-launched software, not a kernel.
+This is not an operating system. GameLoader is firmware-launched software, not a kernel.
 
 ## Legacy BIOS boot flow
 
-The `BIOS/` directory contains the bootloader:
+The `GameLoader/` directory contains the bootloader:
 
 1. Legacy BIOS loads the 512-byte boot sector at physical address `0x7C00`.
 2. The boot sector reads the reserved second-stage sectors from the FAT12 disk image using BIOS disk services.
@@ -43,15 +43,15 @@ Requirements: NASM, Clang, LLD, LLVM objcopy, Make, dosfstools, mtools, and QEMU
 Build the BIOS disk image:
 
 ```sh
-make -C BIOS CC=clang LD=ld.lld OBJCOPY=llvm-objcopy
+make -C GameLoader CC=clang LD=ld.lld OBJCOPY=llvm-objcopy
 ```
 
-Output: `BIOS/build/bios.img`.
+Output: `GameLoader/build/bios.img`.
 
 Run the BIOS tests:
 
 ```sh
-make -C BIOS CC=clang LD=ld.lld OBJCOPY=llvm-objcopy test
+make -C GameLoader CC=clang LD=ld.lld OBJCOPY=llvm-objcopy test
 ```
 
 The tests check the FAT12 image layout and boot the image in QEMU. GitHub Actions also builds and tests a BIOS-only El Torito ISO.
@@ -60,8 +60,8 @@ The tests check the FAT12 image layout and boot the image in QEMU. GitHub Action
 
 ```text
 bootable-gaming/
-├── BIOS/       # Legacy BIOS boot sector, long-mode stage 2, C code and tests
-└── Games/      # Independent bootable game images / game sources
+├── GameLoader/  # Legacy BIOS boot sector, long-mode stage 2, C code and tests
+└── Games/       # Independent bootable game images / game sources
 ```
 
 ## Status
