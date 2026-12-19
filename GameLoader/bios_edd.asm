@@ -112,9 +112,10 @@ rm16_entry:
     xor ax, ax
     mov ds, ax
     mov es, ax
-    mov ax, 0x5000
+    ; Match the known-working MBR BIOS stack convention.
+    xor ax, ax
     mov ss, ax
-    mov sp, 0xFFFE
+    mov sp, 0x7C00
     a32 o32 lidt [real_idtr]
     ; The boot drive is carried in BL across the mode transition.
     mov ax, RM_SEG
