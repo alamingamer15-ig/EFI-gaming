@@ -94,7 +94,7 @@ rm16_entry:
     mov ax, 0x5000
     mov ss, ax
     mov sp, 0xFFFE
-    lidt [real_idtr]
+    a32 o32 lidt [real_idtr]
     mov si, RM_DAP
     mov dl, [RM_DRIVE]
     mov al, 'T'
