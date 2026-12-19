@@ -100,6 +100,11 @@ rm16_entry:
     out 0xe9, al
     lidt [real_idtr]
     o32 lgdt [bios_saved_gdtr]
+    ; Stage two is loaded at physical 0x8000. These offsets are relative
+    ; to that base, so use segment 0x0800 (not segment zero).
+    mov ax, 0x0800
+    mov ds, ax
+    mov es, ax
     mov al, 'T'
     out 0xe9, al
     mov si, dap - 0x8000
@@ -176,7 +181,9 @@ bios_count_mark:
     mov ax, 0x0800
     mov ds, ax
     setnz byte [request_status - 0x8000]
-    o32 lgdt [gdt_descriptor - 0x8000]
+    xor ax, ax
+    mov ds, ax
+    o32 lgdt [gdt_descriptor]
     mov eax, cr0
     or eax, 1
     mov cr0, eax
