@@ -5,6 +5,7 @@ global bios_edd_transfer
 ; int bios_edd_transfer(uint64_t lba, uint32_t count, void *buffer, int write)
 ; One-sector EDD requests use a low-memory bounce buffer for BIOS compatibility.
 bios_edd_transfer:
+    cld
     test esi, esi
     jz .bad
     test rdx, rdx
@@ -24,6 +25,7 @@ bios_edd_transfer:
     jz .ok
     test r14d, r14d
     jz .read_call
+    cld
     mov rsi, r12
     mov edi, 0x61000
     mov ecx, 512
@@ -112,6 +114,7 @@ pm32_return:
 BITS 64
 lm64_return:
     mov rsp, [rel saved_rsp]
+    cld
     cmp byte [rel request_status], 0
     jne .bad_after
     cmp r14d, 0
