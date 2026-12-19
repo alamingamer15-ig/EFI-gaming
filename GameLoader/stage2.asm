@@ -8,7 +8,6 @@ extern bios_boot_drive
 extern bios_partition_start
 extern bios_partition_size
 extern bios_partition_type
-extern bios_saved_gdtr
 
 stage2_start:
     mov al, 'S'
@@ -61,13 +60,7 @@ stage2_start:
     add edi, 8
     loop .map_pages
 
-    ; Save firmware-independent GDT descriptor using a segment-relative
-    ; address (the stage-two image itself starts at physical 0x8000).
-    mov ax, 0x0800
-    mov ds, ax
-    o32 sgdt [bios_saved_gdtr - 0x8000]
-    xor ax, ax
-    mov ds, ax
+    ; Load the stage-two GDT for the protected/long-mode transition.
     lgdt [gdt_descriptor]
 
     ; Real mode -> 32-bit protected mode.
