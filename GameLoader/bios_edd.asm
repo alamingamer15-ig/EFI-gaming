@@ -32,6 +32,16 @@ bios_edd_transfer:
     out 0xe9, al
     mov al, [rel bios_boot_drive]
     call bios_debug_hex8
+    mov al, 'V'
+    out 0xe9, al
+    mov al, [abs 0x4c]
+    call bios_debug_hex8
+    mov al, [abs 0x4d]
+    call bios_debug_hex8
+    mov al, [abs 0x4e]
+    call bios_debug_hex8
+    mov al, [abs 0x4f]
+    call bios_debug_hex8
     movzx ebx, byte [rel bios_boot_drive]
     mov r15, rdi
     ; Emit the actual physical LBA and sector count passed by lwext4.
@@ -107,28 +117,6 @@ pm32_entry:
     jmp word 0x0000:rm16_entry
 
 BITS 16
-rm_hex8:
-    push ax
-    mov ah, al
-    shr al, 4
-    call rm_hex_nibble
-    mov al, ah
-    and al, 0x0f
-    call rm_hex_nibble
-    pop ax
-    ret
-
-rm_hex_nibble:
-    cmp al, 9
-    jbe .digit
-    add al, 'A' - 10
-    jmp .emit
-.digit:
-    add al, '0'
-.emit:
-    out 0xe9, al
-    ret
-
 rm16_entry:
     mov al, 'R'
     out 0xe9, al
@@ -185,21 +173,6 @@ rm16_entry:
     out 0xe9, al
     mov al, '5'
     out 0xe9, al
-    ; Dump the INT 13h IVT vector before entering firmware.
-    mov al, 'V'
-    out 0xe9, al
-    mov si, 0x004c
-    mov al, [si]
-    call rm_hex8
-    inc si
-    mov al, [si]
-    call rm_hex8
-    inc si
-    mov al, [si]
-    call rm_hex8
-    inc si
-    mov al, [si]
-    call rm_hex8
     ; Verify the BIOS interrupt path with a geometry query before EDD.
     mov dl, 0x80
     mov ah, 0x08
