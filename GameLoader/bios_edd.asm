@@ -165,8 +165,8 @@ bios_count_mark:
     pushf
     cli
     pop bx
-    xor dx, dx
-    mov ds, dx
+    mov ax, 0x0800
+    mov ds, ax
     mov [bios_return_ah - 0x8000], ah
     mov [bios_return_flags - 0x8000], bl
     mov al, 'F'
@@ -178,8 +178,6 @@ bios_count_mark:
     mov al, [bios_return_ah - 0x8000]
     call bios_debug_hex8
     test bl, 1
-    mov ax, 0x0800
-    mov ds, ax
     setnz byte [request_status - 0x8000]
     xor ax, ax
     mov ds, ax
