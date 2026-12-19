@@ -184,6 +184,8 @@ gdt:
     dq 0x00AF9A000000FFFF       ; 0x08: 64-bit code
     dq 0x00CF92000000FFFF       ; 0x10: 32-bit data
     dq 0x00CF9A000000FFFF       ; 0x18: 32-bit code
+    dq 0x00009A000000FFFF       ; 0x20: 16-bit code
+    dq 0x000092000000FFFF       ; 0x28: 16-bit data
 gdt_end:
 global gdt_descriptor
 gdt_descriptor:

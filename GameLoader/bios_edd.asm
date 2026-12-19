@@ -124,12 +124,25 @@ pm32_entry:
     mov eax, cr4
     and eax, 0xffffffdf
     mov cr4, eax
+
+    ; Enter a 16-bit protected-mode code/data pair before clearing PE.
+    ; This gives the subsequent real-mode far jump a true 16-bit CS cache.
+    mov ax, 0x28
+    mov ds, ax
+    mov es, ax
+    mov fs, ax
+    mov gs, ax
+    mov ss, ax
+    mov esp, 0x7C00
+    jmp word 0x20:pm16_entry
+
+BITS 16
+pm16_entry:
     mov eax, cr0
     and eax, 0xfffffffe
     mov cr0, eax
     jmp word 0x0000:rm16_entry
 
-BITS 16
 rm16_entry:
     mov al, 'R'
     out 0xe9, al
