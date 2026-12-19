@@ -33,6 +33,25 @@ bios_edd_transfer:
     call bios_debug_hex8
     movzx ebx, byte [rel bios_boot_drive]
     mov r15, rdi
+    ; Emit the actual physical LBA and sector count passed by lwext4.
+    mov al, 'L'
+    out 0xe9, al
+    mov rax, r15
+    mov r10d, 8
+.lba_hex:
+    call bios_debug_hex8
+    shr rax, 8
+    dec r10d
+    jnz .lba_hex
+    mov al, 'N'
+    out 0xe9, al
+    mov eax, esi
+    mov r10d, 4
+.count_hex:
+    call bios_debug_hex8
+    shr eax, 8
+    dec r10d
+    jnz .count_hex
     mov r13d, esi
     mov r12, rdx
     mov r14d, ecx
