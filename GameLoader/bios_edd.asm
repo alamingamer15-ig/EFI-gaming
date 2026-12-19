@@ -8,7 +8,6 @@ global bios_partition_type
 extern gdt_descriptor
 
 %define RM_SEG    0x6000
-%define RM_HANDOFF_PHYS 0x60000
 %define RM_WRITE_PHYS 0x60020
 %define RM_WRITE_OFF  0x0020
 %define RM_STATUS 0x60021
@@ -50,10 +49,6 @@ bios_loop:
     mov word [abs RM_DAP + 6], 0x6100
     mov [abs RM_DAP + 8], r15
     mov dword [abs RM_DAP + 12], 0
-    ; Re-seed the real-mode handoff from the verified global boot drive.
-    ; BIOS firmware may reuse the low-memory scratch window during probes.
-    mov al, [rel bios_boot_drive]
-    mov [abs RM_HANDOFF_PHYS], al
     test r14d, r14d
     jz .do_read
     mov rsi, r12
@@ -101,9 +96,11 @@ rm16_entry:
     mov ss, ax
     mov sp, 0xFFFE
     a32 o32 lidt [real_idtr]
+    ; Read the saved boot drive directly from the low physical .data symbol.
+    ; Avoid relying on BIOS scratch memory surviving the mode transition.
+    a32 mov dl, [bios_boot_drive]
     mov ax, RM_SEG
     mov ds, ax
-    mov dl, [0]
     mov al, 'T'
     out 0xe9, al
 
@@ -150,9 +147,11 @@ rm16_entry:
 
     ; Reload every documented input after the probe; BIOS calls may alter
     ; general registers and segment registers.
+    xor ax, ax
+    mov ds, ax
+    a32 mov dl, [bios_boot_drive]
     mov ax, RM_SEG
     mov ds, ax
-    mov dl, [0]
     mov si, 0x0030
     mov al, 'P'
     out 0xe9, al
