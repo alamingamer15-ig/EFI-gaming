@@ -142,11 +142,17 @@ rm16_entry:
     int 0x13
     pop dx
     cli
-    jc .edd_fail_restore_bx
+    jc .edd_cf_set
+    mov al, '1'
+    out 0xe9, al
     cmp bx, 0xaa55
-    jne .edd_fail_restore_bx
+    jne .edd_sig_bad
+    mov al, '2'
+    out 0xe9, al
     test cx, 1
-    jz .edd_fail_restore_bx
+    jz .edd_caps_bad
+    mov al, '3'
+    out 0xe9, al
     pop bx
     mov al, 'v'
     out 0xe9, al
@@ -173,6 +179,17 @@ rm16_entry:
     int 0x13
     jmp .capture_result
 
+.edd_cf_set:
+    mov al, 'c'
+    out 0xe9, al
+    jmp .edd_fail_restore_bx
+.edd_sig_bad:
+    mov al, 'b'
+    out 0xe9, al
+    jmp .edd_fail_restore_bx
+.edd_caps_bad:
+    mov al, 'x'
+    out 0xe9, al
 .edd_fail_restore_bx:
     pop bx
 .edd_fail:
