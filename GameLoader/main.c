@@ -47,7 +47,7 @@ void bios_main(void) {
         part.first > part.disk->block_count ||
         part.count > part.disk->block_count - part.first) {
         put(2, 4, "Invalid MBR EXT2 partition");
-        debug("MBR:PARTITION_INVALID\\n");
+        debug("MBR:PARTITION_INVALID\n");
         goto halt;
     }
     if (dnl_block_device_init(&partdev, &part_ops, &part,
