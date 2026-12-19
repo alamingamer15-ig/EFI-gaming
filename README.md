@@ -2,72 +2,38 @@
 
 **Forget gaming in Windows. We're gaming in firmware.**
 
-bootable-gaming is an early-stage project for standalone games that boot directly on x86-64 PCs through **legacy BIOS / CSM**, without an operating system.
+An early-stage standalone x86-64 game loader for legacy BIOS / CSM. This is not an operating system.
 
-There is one boot path: legacy BIOS. The UEFI implementation has been removed. The `GameLoader/` directory now contains the legacy BIOS bootloader source.
+## Raw USB disk layout
 
-This is not an operating system. GameLoader is firmware-launched software, not a kernel.
+- LBA 0: 512-byte MBR boot sector.
+- LBA 1–64: fixed-location second-stage loader, loaded using BIOS EDD.
+- LBA 2048 onward: EXT2 partition (MBR type 0x83).
 
-## Legacy BIOS boot flow
+The image is a raw 64 MiB disk image intended for USB writing, not a CD image.
 
-The `GameLoader/` directory contains the bootloader:
+## EXT2 integration
 
-1. Legacy BIOS loads the 512-byte boot sector at physical address `0x7C00`.
-2. The boot sector reads the reserved second-stage sectors from the FAT12 disk image using BIOS disk services.
-3. The second stage enables A20, builds identity-mapped paging structures, enables long mode, and transfers control to 64-bit code.
-4. The freestanding C entry point currently displays a status screen and emits a QEMU debug marker.
+The EXT2 and block-device implementation is imported from openDNX and integrated into GameLoader's freestanding build. The loader wraps the partition in the block API, initializes a primary-master ATA PIO backend, mounts EXT2, and checks for /boot/gameloader/games.
 
-The boot sector and early second-stage code execute in 16-bit real mode because that is how legacy BIOS starts. The loader then enters **64-bit long mode**. The target is an x86-64-capable CPU; a 32-bit-only processor cannot run this loader.
+Driver author: **Arafat Hossain Ishan** (openDNX); adapted for bootable-gaming by the project developer. GPL-2.0 notices and the repository license are retained.
 
-## Disk image layout
+Important limitation: the current block backend is primary-master ATA PIO. It works with QEMU IDE and compatible IDE hardware, but does not yet support generic BIOS USB mass-storage devices. A BIOS EDD thunk or USB storage driver is still required for broad physical USB support.
 
-The build produces a 1.44 MiB FAT12 image with this layout:
+The current EXT2 driver has a limited feature set and should not be trusted with valuable save data until its write paths and crash consistency have been audited and tested.
 
-```text
-/
-└── boot/
-    └── gameloader/
-        └── games/
-            ├── game-one.bin
-            └── game-two.bin
-```
+## Files
 
-Files ending in `.bin` are copied from `Games/` into the games directory. They are intended to be independently bootable 64-bit x86-64 game images.
+/boot/gameloader/games/*.bin
+/boot/gameloader/saves/
 
-**Current limitation:** the BIOS runtime does not yet enumerate the FAT12 directory, load game images, or transfer control to them. The interactive menu and game handoff/return protocol are still future work.
+Game files are copied from Games/*.bin. Current runtime mounts EXT2 and verifies the games directory. Directory enumeration, game loading, and handoff remain future work.
 
 ## Build
 
-Requirements: NASM, Clang, LLD, LLVM objcopy, Make, dosfstools, mtools, and QEMU for tests.
+Requirements: NASM, Clang, LLD, LLVM objcopy, Make, e2fsprogs, util-linux, sudo, and QEMU.
 
-Build the BIOS disk image:
+    make -C GameLoader CC=clang LD=ld.lld OBJCOPY=llvm-objcopy
+    make -C GameLoader test
 
-```sh
-make -C GameLoader CC=clang LD=ld.lld OBJCOPY=llvm-objcopy
-```
-
-Output: `GameLoader/build/bios.img`.
-
-Run the BIOS tests:
-
-```sh
-make -C GameLoader CC=clang LD=ld.lld OBJCOPY=llvm-objcopy test
-```
-
-The tests check the FAT12 image layout and boot the image in QEMU. GitHub Actions also builds and tests a BIOS-only El Torito ISO.
-
-## Source layout
-
-```text
-bootable-gaming/
-├── GameLoader/  # Legacy BIOS boot sector, long-mode stage 2, C code and tests
-└── Games/       # Independent bootable game images / game sources
-```
-
-## Status
-
-**Early development.** The legacy BIOS bootstrap reaches x86-64 long mode. Game discovery, the menu, and bootable-game launching are not implemented yet.
-
----
-
-*No OS required. Just firmware and games.*
+Output: GameLoader/build/bios.img (64 MiB raw disk image).
