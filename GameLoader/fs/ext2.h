@@ -1,3 +1,6 @@
+/* SPDX-License-Identifier: GPL-2.0-only OR GPL-3.0-only
+ * Copyright (C) 2026 Arafat Hossain Ishan
+ */
 #ifndef DNL_FS_EXT2_H
 #define DNL_FS_EXT2_H
 #include "fs/block.h"
