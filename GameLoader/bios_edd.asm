@@ -133,10 +133,10 @@ rm16_entry:
     mov al, 'V'
     out 0xe9, al
     mov ah, 0x41
-    mov bx, 0x55aa
-    ; Preserve the boot drive across the BIOS capability probe. Keep the
-    ; returned BX available until its 0xAA55 signature has been checked.
+    ; Preserve the boot drive before loading the EDD signature into BX.
+    ; Keep the returned BX available until its 0xAA55 signature is checked.
     push bx
+    mov bx, 0x55aa
     push dx
     sti
     int 0x13
