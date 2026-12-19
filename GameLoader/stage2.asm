@@ -8,6 +8,7 @@ extern bios_boot_drive
 extern bios_partition_start
 extern bios_partition_size
 extern bios_partition_type
+extern bios_saved_gdtr
 
 stage2_start:
     cli
@@ -52,6 +53,7 @@ stage2_start:
     add edi, 8
     loop .map_pages
 
+    o32 sgdt [bios_saved_gdtr]
     lgdt [gdt_descriptor]
 
     ; Real mode -> 32-bit protected mode.
@@ -120,6 +122,7 @@ gdt:
     dq 0x00CF92000000FFFF       ; 0x10: 32-bit data
     dq 0x00CF9A000000FFFF       ; 0x18: 32-bit code
 gdt_end:
+global gdt_descriptor
 gdt_descriptor:
     dw gdt_end - gdt - 1
     dd gdt
