@@ -4,6 +4,7 @@ global stage2_start
 extern bios_main
 extern __bss_start
 extern __bss_end
+extern bios_boot_drive
 
 stage2_start:
     cli
@@ -12,6 +13,7 @@ stage2_start:
     mov ds, ax
     mov es, ax
     mov ss, ax
+    mov [bios_boot_drive], dl
     mov sp, 0x7C00
 
     ; Enable A20 through the fast gate.
