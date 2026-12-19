@@ -95,31 +95,57 @@ rm16_entry:
     mov ss, ax
     mov sp, 0xFFFE
     a32 o32 lidt [real_idtr]
-    mov si, RM_DAP
     mov dl, [RM_DRIVE]
     mov al, 'T'
     out 0xe9, al
-    cmp dl, 0x80
-    jne .bad_drive
-    mov al, 'H'
-    jmp .drive_mark
-.bad_drive:
-    mov al, 'X'
-.drive_mark:
+
+    ; Print the actual scratch drive byte without calling a helper. This
+    ; distinguishes a bad handoff from an EDD/firmware failure.
+    mov al, dl
+    mov ah, al
+    shr al, 4
+    cmp al, 9
+    jbe .drive_hi_digit
+    add al, 'A' - 10
+    jmp .drive_hi_emit
+.drive_hi_digit:
+    add al, '0'
+.drive_hi_emit:
     out 0xe9, al
-    cmp word [RM_DAP], 0x0010
-    jne .bad_dap
-    cmp word [RM_DAP + 2], 1
-    jne .bad_dap
-    mov al, 'S'
+    mov al, ah
+    and al, 0x0f
+    cmp al, 9
+    jbe .drive_lo_digit
+    add al, 'A' - 10
+    jmp .drive_lo_emit
+.drive_lo_digit:
+    add al, '0'
+.drive_lo_emit:
     out 0xe9, al
-    jmp .invoke
-.bad_dap:
-    mov al, '!'
+
+    ; EDD specifies AH=41h as the capability probe. Require the fixed-disk
+    ; packet-access bit before issuing AH=42h/AH=43h.
+    mov al, 'V'
     out 0xe9, al
-.invoke:
-    ; Emit the marker before setting the EDD function registers. In
-    ; particular, AH=43h requires AL=0 (no verify flag).
+    mov ah, 0x41
+    mov bx, 0x55aa
+    sti
+    int 0x13
+    cli
+    jc .edd_fail
+    cmp bx, 0xaa55
+    jne .edd_fail
+    test cx, 1
+    jz .edd_fail
+    mov al, 'v'
+    out 0xe9, al
+
+    ; Reload every documented input after the probe; BIOS calls may alter
+    ; general registers and segment registers.
+    xor ax, ax
+    mov ds, ax
+    mov dl, [RM_DRIVE]
+    mov si, RM_DAP
     mov al, 'P'
     out 0xe9, al
     mov ah, 0x42
@@ -131,6 +157,12 @@ rm16_entry:
 .call_bios:
     sti
     int 0x13
+    jmp .capture_result
+
+.edd_fail:
+    mov ah, 1
+    stc
+.capture_result:
     pushf
     push ax
     cli
