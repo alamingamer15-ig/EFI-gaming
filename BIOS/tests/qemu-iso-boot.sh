@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
-ISO="$ROOT/EFI-gaming-x86_64.iso"
+ISO="${ISO_PATH:-$ROOT/EFI-gaming-x86_64.iso}"
 LOG="$ROOT/BIOS/build/qemu-iso-debug.log"
 command -v qemu-system-x86_64 >/dev/null
 test -s "$ISO"
