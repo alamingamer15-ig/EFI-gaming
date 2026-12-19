@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: GPL-2.0-only OR GPL-3.0-only
- * Copyright (C) 2026 Arafat Hossain Ishan
+ * Copyright (C) 2026 alamingamer15-ig
  * Adapted for bootable-gaming: partition-bounded mount validation.
  */
 #include "fs/ext2.h"
