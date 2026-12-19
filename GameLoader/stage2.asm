@@ -2,6 +2,8 @@ BITS 16
 section .text
 global stage2_start
 extern bios_main
+extern __bss_start
+extern __bss_end
 
 stage2_start:
     cli
@@ -66,6 +68,13 @@ long_mode_start:
     mov gs, ax
     mov rsp, 0x7C00
     xor rbp, rbp
+    ; The ELF loader does not copy .bss from the disk image. Clear it here
+    ; before C globals (including EXT2 buffers) are used.
+    lea rdi, [rel __bss_start]
+    lea rcx, [rel __bss_end]
+    sub rcx, rdi
+    xor eax, eax
+    rep stosb
     call bios_main
 .hang:
     cli
