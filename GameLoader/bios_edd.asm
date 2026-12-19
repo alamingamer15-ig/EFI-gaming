@@ -7,9 +7,9 @@ global bios_edd_transfer
 bios_edd_transfer:
     cld
     test esi, esi
-    jz .bad
+    jz bios_bad
     test rdx, rdx
-    jz .bad
+    jz bios_bad
     push rbx
     push rbp
     push r12
@@ -20,32 +20,34 @@ bios_edd_transfer:
     mov r13d, esi
     mov r12, rdx
     mov r14d, ecx
-.loop:
+
+bios_loop:
     test r13d, r13d
-    jz .ok
+    jz bios_ok
     test r14d, r14d
-    jz .read_call
+    jz bios_read_call
     cld
     mov rsi, r12
     mov edi, 0x61000
     mov ecx, 512
     rep movsb
-.read_call:
+
+bios_read_call:
     mov [rel request_lba], r15
     mov [rel saved_rsp], rsp
     mov byte [rel request_status], 0
     mov byte [rel request_write], r14b
     cli
-    mov eax, cr0
-    and eax, 0x7fffffff
-    mov cr0, eax
+    mov rax, cr0
+    btr rax, 31
+    mov cr0, rax
     mov ecx, 0xC0000080
     rdmsr
     and eax, 0xfffffeff
     wrmsr
-    mov eax, cr4
-    and eax, 0xffffffdf
-    mov cr4, eax
+    mov rax, cr4
+    btr rax, 5
+    mov cr4, rax
     jmp far [rel pm32_pointer]
 
 BITS 32
@@ -75,10 +77,10 @@ rm16_entry:
     xor ax, ax
     mov ah, 0x42
     cmp byte [request_write], 0
-    je .invoke
+    je bios_invoke
     mov ah, 0x43
     mov al, 0
-.invoke:
+bios_invoke:
     sti
     int 0x13
     pushf
@@ -118,24 +120,25 @@ lm64_return:
     mov rsp, [rel saved_rsp]
     cld
     cmp byte [rel request_status], 0
-    jne .bad_after
+    jne bios_bad_after
     cmp r14d, 0
-    jne .advance
+    jne bios_advance
     mov esi, 0x61000
     mov rdi, r12
     mov ecx, 512
     rep movsb
-.advance:
+bios_advance:
     inc r15
     add r12, 512
     dec r13d
-    jmp .loop
-.ok:
+    jmp bios_loop
+
+bios_ok:
     xor eax, eax
-    jmp .out
-.bad_after:
+    jmp bios_out
+bios_bad_after:
     mov eax, -1
-.out:
+bios_out:
     pop r15
     pop r14
     pop r13
@@ -143,7 +146,7 @@ lm64_return:
     pop rbp
     pop rbx
     ret
-.bad:
+bios_bad:
     mov eax, -1
     ret
 
