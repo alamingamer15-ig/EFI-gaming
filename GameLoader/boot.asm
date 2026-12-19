@@ -9,7 +9,6 @@ start:
     mov sp, 0x7C00
     sti
     mov [drive], dl
-    mov [0x0500], dl             ; Preserve BIOS boot drive for the EDD thunk.
     ; Cache the first MBR partition's start and length for runtime bounds.
     mov eax, [0x7c00 + 446 + 8]
     mov [0x0504], eax
