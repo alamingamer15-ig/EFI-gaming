@@ -20,6 +20,7 @@ stage2_start:
     out 0x92, al
 
     ; Clear and build identity-mapped paging structures below 64 KiB.
+    cld
     mov edi, 0x1000
     xor eax, eax
     mov ecx, 3072
@@ -70,6 +71,7 @@ long_mode_start:
     xor rbp, rbp
     ; The ELF loader does not copy .bss from the disk image. Clear it here
     ; before C globals (including EXT2 buffers) are used.
+    cld
     lea rdi, [rel __bss_start]
     lea rcx, [rel __bss_end]
     sub rcx, rdi
