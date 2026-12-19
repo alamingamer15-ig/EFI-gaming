@@ -43,7 +43,7 @@ bios_edd_transfer:
     mov al, [abs 0x4f]
     call bios_debug_hex8
     movzx ebx, byte [rel bios_boot_drive]
-    movzx eax, r14b
+    movzx eax, cl
     shl eax, 8
     or ebx, eax
     mov r15, rdi
@@ -73,9 +73,7 @@ bios_edd_transfer:
 bios_loop:
     test r13d, r13d
     jz bios_ok
-    ; Use the reserved conventional-memory window at physical 0x58000.
-    ; Stage two validated it against the INT 12h conventional-memory limit.
-    mov byte [abs RM_WRITE_PHYS], r14b
+    ; Use the low conventional-memory BIOS bounce buffer.
     mov byte [abs RM_STATUS], 0
     mov word [abs RM_DAP], 0x0010
     mov word [abs RM_DAP + 2], 1
