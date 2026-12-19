@@ -14,7 +14,7 @@ extern gdt_descriptor
 %define RM_STATUS 0x58021
 %define RM_FLAGS  0x58022
 %define RM_AH     0x58023
-%define RM_DAP    0x58030
+%define RM_DAP    0x7e00
 
 bios_edd_transfer:
     cld
