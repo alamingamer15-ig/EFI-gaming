@@ -71,7 +71,7 @@ pm32_entry:
     mov eax, cr0
     and eax, 0xfffffffe
     mov cr0, eax
-    jmp 0x0000:rm16_entry
+    jmp word 0x0000:rm16_entry
 
 BITS 16
 rm16_entry:
