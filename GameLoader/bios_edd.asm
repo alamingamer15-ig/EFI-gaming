@@ -70,6 +70,7 @@ rm16_entry:
     mov eax, [request_lba + 4]
     mov [dap + 12], eax
     mov dl, [0x0500]
+    xor ax, ax
     mov ah, 0x42
     cmp byte [request_write], 0
     je .invoke
