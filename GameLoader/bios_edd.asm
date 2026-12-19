@@ -2,6 +2,9 @@ BITS 64
 section .text
 global bios_edd_transfer
 global bios_boot_drive
+global bios_partition_start
+global bios_partition_size
+global bios_partition_type
 
 ; int bios_edd_transfer(uint64_t lba, uint32_t count, void *buffer, int write)
 ; One-sector EDD requests use a low-memory bounce buffer for BIOS compatibility.
@@ -185,3 +188,6 @@ saved_rsp: dq 0
 request_status: db 0
 request_write: db 0
 bios_boot_drive: db 0
+bios_partition_start: dd 0
+bios_partition_size: dd 0
+bios_partition_type: db 0
