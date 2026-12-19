@@ -1,6 +1,7 @@
 BITS 64
 section .text
 global bios_edd_transfer
+global bios_boot_drive
 
 ; int bios_edd_transfer(uint64_t lba, uint32_t count, void *buffer, int write)
 ; One-sector EDD requests use a low-memory bounce buffer for BIOS compatibility.
@@ -79,7 +80,7 @@ rm16_entry:
     mov [dap + 8], eax
     mov eax, [request_lba + 4]
     mov [dap + 12], eax
-    mov dl, [0x0500]
+    mov dl, [bios_boot_drive]
     xor ax, ax
     mov ah, 0x42
     cmp byte [request_write], 0
@@ -183,3 +184,4 @@ request_lba: dq 0
 saved_rsp: dq 0
 request_status: db 0
 request_write: db 0
+bios_boot_drive: db 0
