@@ -32,8 +32,7 @@ bios_edd_transfer:
     out 0xe9, al
     mov al, [rel bios_boot_drive]
     call bios_debug_hex8
-    mov al, [rel bios_boot_drive]
-    mov [abs RM_HANDOFF_PHYS], al
+    movzx ebx, byte [rel bios_boot_drive]
     mov r15, rdi
     ; Emit the actual physical LBA and sector count passed by lwext4.
     mov al, 'L'
@@ -121,10 +120,8 @@ rm16_entry:
     mov ss, ax
     mov sp, 0x7C00
     a32 o32 lidt [real_idtr]
-    ; Restore the saved BIOS drive from the reserved physical handoff byte.
-    mov ax, RM_SEG
-    mov ds, ax
-    mov dl, [0]
+    ; Carry the BIOS boot drive in BL across the mode transition.
+    mov dl, bl
     mov al, 'T'
     out 0xe9, al
 
@@ -156,32 +153,19 @@ rm16_entry:
     ; Trace each setup instruction before issuing the packet read.
     mov al, '1'
     out 0xe9, al
-    mov ax, RM_SEG
-    mov ds, ax
     mov al, '2'
     out 0xe9, al
-    mov dl, [0]
+    mov dl, bl
     mov al, '3'
     out 0xe9, al
-    mov si, 0x0030
+    mov si, 0x7e00
     mov al, '4'
     out 0xe9, al
     mov al, '5'
     out 0xe9, al
-    ; Sanity-check the real-mode INT 13h path without a DAP first.
-    mov ah, 0x08
-    sti
-    int 0x13
-    cli
-    mov ax, RM_SEG
-    mov ds, ax
-    mov dl, [0]
-    mov si, 0x0030
-    mov al, 'G'
-    out 0xe9, al
     mov ah, 0x42
     xor al, al
-    cmp byte [RM_WRITE_OFF], 0
+    a32 cmp byte [RM_WRITE_PHYS], 0
     je .call_bios
     mov ah, 0x43
     xor al, al
