@@ -31,6 +31,7 @@ bios_edd_transfer:
     out 0xe9, al
     mov al, [rel bios_boot_drive]
     call bios_debug_hex8
+    movzx ebx, byte [rel bios_boot_drive]
     mov r15, rdi
     mov r13d, esi
     mov r12, rdx
@@ -96,11 +97,10 @@ rm16_entry:
     mov ss, ax
     mov sp, 0xFFFE
     a32 o32 lidt [real_idtr]
-    ; Read the saved boot drive directly from the low physical .data symbol.
-    ; Avoid relying on BIOS scratch memory surviving the mode transition.
-    a32 mov dl, [bios_boot_drive]
+    ; The boot drive is carried in BL across the mode transition.
     mov ax, RM_SEG
     mov ds, ax
+    mov dl, bl
     mov al, 'T'
     out 0xe9, al
 
@@ -134,14 +134,20 @@ rm16_entry:
     out 0xe9, al
     mov ah, 0x41
     mov bx, 0x55aa
+    ; Preserve the boot drive across the BIOS capability probe. Keep the
+    ; returned BX available until its 0xAA55 signature has been checked.
+    push bx
+    push dx
     sti
     int 0x13
+    pop dx
     cli
-    jc .edd_fail
+    jc .edd_fail_restore_bx
     cmp bx, 0xaa55
-    jne .edd_fail
+    jne .edd_fail_restore_bx
     test cx, 1
-    jz .edd_fail
+    jz .edd_fail_restore_bx
+    pop bx
     mov al, 'v'
     out 0xe9, al
 
@@ -152,6 +158,7 @@ rm16_entry:
     a32 mov dl, [bios_boot_drive]
     mov ax, RM_SEG
     mov ds, ax
+    mov dl, bl
     mov si, 0x0030
     mov al, 'P'
     out 0xe9, al
@@ -166,6 +173,8 @@ rm16_entry:
     int 0x13
     jmp .capture_result
 
+.edd_fail_restore_bx:
+    pop bx
 .edd_fail:
     mov ah, 1
     stc
