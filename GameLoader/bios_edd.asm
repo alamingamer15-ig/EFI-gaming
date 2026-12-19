@@ -143,7 +143,9 @@ rm16_entry:
     mov ah, 0x43
     xor al, al
 .call_bios:
-
+    sti
+    int 0x13
+    jmp .capture_result
 
 .capture_result:
     pushf
