@@ -99,8 +99,6 @@ rm16_entry:
     mov dl, [RM_DRIVE]
     mov al, 'T'
     out 0xe9, al
-    mov al, dl
-    call rm_debug_hex8
     cmp dl, 0x80
     jne .bad_drive
     mov al, 'H'
@@ -148,43 +146,13 @@ rm16_entry:
     out 0xe9, al
     mov al, 'F'
     out 0xe9, al
-    mov al, [RM_FLAGS]
-    call rm_debug_hex8
     mov al, 'h'
     out 0xe9, al
-    mov al, [RM_AH]
-    call rm_debug_hex8
     a32 o32 lgdt [gdt_descriptor]
     mov eax, cr0
     or eax, 1
     mov cr0, eax
     jmp dword 0x18:pm32_return
-
-; These helpers are assembled for 16-bit real mode. Never call the BITS 64
-; debug helpers while the CPU is executing BIOS real-mode code.
-rm_debug_hex8:
-    push ax
-    push bx
-    mov bl, al
-    shr al, 4
-    call rm_debug_nibble
-    mov al, bl
-    and al, 0x0f
-    call rm_debug_nibble
-    pop bx
-    pop ax
-    ret
-rm_debug_nibble:
-    and al, 0x0f
-    cmp al, 9
-    jbe .digit
-    add al, 'A' - 10
-    jmp .emit
-.digit:
-    add al, '0'
-.emit:
-    out 0xe9, al
-    ret
 
 BITS 32
 pm32_return:
