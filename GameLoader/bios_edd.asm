@@ -33,6 +33,8 @@ bios_loop:
     rep movsb
 
 bios_read_call:
+    mov al, 'A'
+    out 0xe9, al
     mov [rel request_lba], r15
     mov [rel saved_rsp], rsp
     mov byte [rel request_status], 0
@@ -43,6 +45,8 @@ bios_read_call:
 
 BITS 32
 pm32_entry:
+    mov al, 'B'
+    out 0xe9, al
     mov ax, 0x10
     mov ds, ax
     mov es, ax
@@ -83,8 +87,12 @@ rm16_entry:
     mov ah, 0x43
     mov al, 0
 bios_invoke:
+    mov al, 'C'
+    out 0xe9, al
     sti
     int 0x13
+    mov al, 'D'
+    out 0xe9, al
     pushf
     cli
     pop ax
@@ -99,6 +107,8 @@ bios_invoke:
 
 BITS 32
 pm32_return:
+    mov al, 'E'
+    out 0xe9, al
     mov ax, 0x10
     mov ds, ax
     mov es, ax
@@ -119,6 +129,8 @@ pm32_return:
 
 BITS 64
 lm64_return:
+    mov al, 'F'
+    out 0xe9, al
     mov rsp, [rel saved_rsp]
     cld
     cmp byte [rel request_status], 0
