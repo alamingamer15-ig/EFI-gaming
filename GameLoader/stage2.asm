@@ -17,15 +17,15 @@ stage2_start:
     mov ds, ax
     mov es, ax
     mov ss, ax
-    mov [bios_boot_drive], dl
-    ; Copy partition metadata from the still-resident MBR before any BIOS
-    ; service can reuse low-memory scratch space.
+    ; Preserve boot metadata outside the linked image. The .data globals are
+    ; initialized after the long-mode BSS/data setup below.
+    mov [0x0500], dl
     mov eax, [0x7c00 + 446 + 8]
-    mov [bios_partition_start], eax
+    mov [0x0504], eax
     mov eax, [0x7c00 + 446 + 12]
-    mov [bios_partition_size], eax
+    mov [0x0508], eax
     mov al, [0x7c00 + 446 + 4]
-    mov [bios_partition_type], al
+    mov [0x050c], al
     mov sp, 0x7C00
 
     ; Enable A20 through the fast gate.
@@ -53,7 +53,13 @@ stage2_start:
     add edi, 8
     loop .map_pages
 
-    o32 sgdt [bios_saved_gdtr]
+    ; Save firmware-independent GDT descriptor using a segment-relative
+    ; address (the stage-two image itself starts at physical 0x8000).
+    mov ax, 0x0800
+    mov ds, ax
+    o32 sgdt [bios_saved_gdtr - 0x8000]
+    xor ax, ax
+    mov ds, ax
     lgdt [gdt_descriptor]
 
     ; Real mode -> 32-bit protected mode.
@@ -107,6 +113,15 @@ long_mode_start:
     sub rcx, rdi
     xor eax, eax
     rep stosb
+    ; Restore the boot metadata after clearing .bss.
+    mov al, byte [0x0500]
+    mov [rel bios_boot_drive], al
+    mov eax, dword [0x0504]
+    mov [rel bios_partition_start], eax
+    mov eax, dword [0x0508]
+    mov [rel bios_partition_size], eax
+    mov al, byte [0x050c]
+    mov [rel bios_partition_type], al
     call bios_main
 
 .hang:
