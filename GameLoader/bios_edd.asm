@@ -8,7 +8,8 @@ global bios_partition_type
 extern gdt_descriptor
 
 %define RM_SEG    0x6000
-%define RM_WRITE  0x60020
+%define RM_WRITE_PHYS 0x60020
+%define RM_WRITE_OFF  0x0020
 %define RM_STATUS 0x60021
 %define RM_FLAGS  0x60022
 %define RM_AH     0x60023
@@ -40,7 +41,7 @@ bios_loop:
     jz bios_ok
     ; Use the reserved conventional-memory window at physical 0x60000.
     ; Stage two validated it against the INT 12h conventional-memory limit.
-    mov byte [abs RM_WRITE], r14b
+    mov byte [abs RM_WRITE_PHYS], r14b
     mov byte [abs RM_STATUS], 0
     mov word [abs RM_DAP], 0x0010
     mov word [abs RM_DAP + 2], 1
@@ -48,6 +49,10 @@ bios_loop:
     mov word [abs RM_DAP + 6], 0x6100
     mov [abs RM_DAP + 8], r15
     mov dword [abs RM_DAP + 12], 0
+    ; Re-seed the real-mode handoff from the verified global boot drive.
+    ; BIOS firmware may reuse the low-memory scratch window during probes.
+    mov al, [rel bios_boot_drive]
+    mov [abs RM_SEG], al
     test r14d, r14d
     jz .do_read
     mov rsi, r12
@@ -152,7 +157,7 @@ rm16_entry:
     out 0xe9, al
     mov ah, 0x42
     xor al, al
-    cmp byte [RM_WRITE], 0
+    cmp byte [RM_WRITE_OFF], 0
     je .call_bios
     mov ah, 0x43
     xor al, al
