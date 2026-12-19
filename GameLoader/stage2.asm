@@ -11,6 +11,10 @@ extern bios_partition_type
 extern bios_saved_gdtr
 
 stage2_start:
+    mov al, 'S'
+    out 0xe9, al
+    mov al, dl
+    call stage2_hex8
     cli
     cld
     xor ax, ax
@@ -20,6 +24,10 @@ stage2_start:
     ; Preserve boot metadata outside the linked image. The .data globals are
     ; initialized after the long-mode BSS/data setup below.
     mov [0x0500], dl
+    mov al, 's'
+    out 0xe9, al
+    mov al, [0x0500]
+    call stage2_hex8
     mov eax, [0x7c00 + 446 + 8]
     mov [0x0504], eax
     mov eax, [0x7c00 + 446 + 12]
@@ -67,6 +75,31 @@ stage2_start:
     or eax, 1
     mov cr0, eax
     jmp 0x18:protected_mode_start
+
+BITS 16
+stage2_hex8:
+    push ax
+    push bx
+    mov bl, al
+    shr al, 4
+    call stage2_nibble
+    mov al, bl
+    and al, 0x0f
+    call stage2_nibble
+    pop bx
+    pop ax
+    ret
+stage2_nibble:
+    and al, 0x0f
+    cmp al, 9
+    jbe .digit
+    add al, 'A' - 10
+    jmp .emit
+.digit:
+    add al, '0'
+.emit:
+    out 0xe9, al
+    ret
 
 BITS 32
 protected_mode_start:
