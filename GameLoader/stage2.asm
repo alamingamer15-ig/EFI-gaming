@@ -5,6 +5,9 @@ extern bios_main
 extern __bss_start
 extern __bss_end
 extern bios_boot_drive
+extern bios_partition_start
+extern bios_partition_size
+extern bios_partition_type
 
 stage2_start:
     cli
@@ -14,6 +17,14 @@ stage2_start:
     mov es, ax
     mov ss, ax
     mov [bios_boot_drive], dl
+    ; Copy partition metadata from the still-resident MBR before any BIOS
+    ; service can reuse low-memory scratch space.
+    mov eax, [0x7c00 + 446 + 8]
+    mov [bios_partition_start], eax
+    mov eax, [0x7c00 + 446 + 12]
+    mov [bios_partition_size], eax
+    mov al, [0x7c00 + 446 + 4]
+    mov [bios_partition_type], al
     mov sp, 0x7C00
 
     ; Enable A20 through the fast gate.
