@@ -1,3 +1,7 @@
+/* SPDX-License-Identifier: GPL-2.0-only OR GPL-3.0-only
+ * Copyright (C) 2026 Arafat Hossain Ishan
+ * Adapted for bootable-gaming: partition-bounded mount validation.
+ */
 #include "fs/ext2.h"
 #include <stdint.h>
 
@@ -209,21 +213,67 @@ static int map_block(dnl_ext2_fs_t*f,const dnl_ext2_inode_t*in,uint32_t logical,
 /* Mount only the ext2 feature subset this implementation understands.
  * In particular, journaled and extent-based filesystems are rejected rather
  * than being interpreted with the wrong on-disk layout. */
-int dnl_ext2_mount(dnl_ext2_fs_t*f,dnl_block_device_t*d){
- if(!f||!d||d->block_size!=512u)return -1;
- uint8_t sb[1024];if(read_bytes(&(dnl_ext2_fs_t){.device=d},1024,sb,sizeof(sb))!=0)return -1;
- if(rd16(sb+56)!=EXT2_SUPER_MAGIC)return -1;
- uint32_t log=rd32(sb+24);if(log>2)return -1;
- uint32_t block_size=1024u<<log;uint32_t incompat=rd32(sb+96);
- if(incompat&~EXT2_FEATURE_INCOMPAT_FILETYPE)return -1;
- uint32_t compat=rd32(sb+92),ro_compat=rd32(sb+100);
- if((compat&EXT2_FEATURE_COMPAT_HAS_JOURNAL)||(ro_compat&~EXT2_FEATURE_RO_COMPAT_SUPPORTED))return -1;
- uint32_t blocks=rd32(sb+4);
- f->device=d;f->block_size=block_size;f->inodes_per_group=rd32(sb+40);f->blocks_per_group=rd32(sb+32);f->inode_size=rd16(sb+88);if(!f->inode_size)f->inode_size=128;
- f->first_data_block=rd32(sb+20);f->blocks_count=blocks;f->inodes_count=rd32(sb);f->feature_compat=compat;f->feature_incompat=incompat;f->feature_ro_compat=ro_compat;
- if(!f->blocks_per_group||blocks<=f->first_data_block)return -1;
- uint32_t groups=(blocks-f->first_data_block+f->blocks_per_group-1u)/f->blocks_per_group;
- f->groups_count=groups;f->mounted=(f->inodes_per_group&&f->blocks_per_group&&groups&&f->inode_size>=128&&f->inode_size<=block_size)?1u:0u;return f->mounted?0:-1;
+int dnl_ext2_mount(dnl_ext2_fs_t *f, dnl_block_device_t *d) {
+    if (!f || !d || d->block_size != 512u || d->block_count < 4u)
+        return -1;
+
+    /* Read the superblock through the same partition-relative block API used
+     * for every later metadata access. */
+    uint8_t sb[1024];
+    dnl_ext2_fs_t probe = { .device = d };
+    if (read_bytes(&probe, 1024u, sb, sizeof(sb)) != 0 ||
+        rd16(sb + 56) != EXT2_SUPER_MAGIC)
+        return -1;
+
+    uint32_t log = rd32(sb + 24);
+    if (log > 2u)
+        return -1;
+    uint32_t block_size = 1024u << log;
+    uint32_t blocks = rd32(sb + 4);
+    uint32_t inodes = rd32(sb);
+    uint32_t first_data = rd32(sb + 20);
+    uint32_t blocks_per_group = rd32(sb + 32);
+    uint32_t inodes_per_group = rd32(sb + 40);
+    uint32_t inode_size = rd16(sb + 88);
+    uint32_t incompat = rd32(sb + 96);
+    uint32_t compat = rd32(sb + 92);
+    uint32_t ro_compat = rd32(sb + 100);
+
+    if (!inode_size)
+        inode_size = 128u;
+    if ((incompat & ~EXT2_FEATURE_INCOMPAT_FILETYPE) ||
+        (compat & EXT2_FEATURE_COMPAT_HAS_JOURNAL) ||
+        (ro_compat & ~EXT2_FEATURE_RO_COMPAT_SUPPORTED))
+        return -1;
+
+    /* Reject malformed geometry before any group-descriptor or inode access.
+     * The multiplication is widened so hostile on-disk values cannot wrap. */
+    if (!blocks || !inodes || !blocks_per_group || !inodes_per_group ||
+        blocks <= first_data ||
+        (uint64_t)blocks * block_size > (uint64_t)d->block_count * 512u ||
+        inode_size < 128u || inode_size > block_size ||
+        (inode_size & (inode_size - 1u)) != 0)
+        return -1;
+
+    uint32_t groups = ((blocks - first_data - 1u) / blocks_per_group) + 1u;
+    if (!groups || groups > inodes / inodes_per_group +
+                              (inodes % inodes_per_group != 0))
+        return -1;
+
+    f->device = d;
+    f->block_size = block_size;
+    f->inodes_per_group = inodes_per_group;
+    f->blocks_per_group = blocks_per_group;
+    f->inode_size = inode_size;
+    f->groups_count = groups;
+    f->blocks_count = blocks;
+    f->inodes_count = inodes;
+    f->first_data_block = first_data;
+    f->feature_compat = compat;
+    f->feature_incompat = incompat;
+    f->feature_ro_compat = ro_compat;
+    f->mounted = 1u;
+    return 0;
 }
 /* Directory entries are variable-length records. rec_len advances to the
  * next record; name_len is format-dependent on the FILETYPE feature bit. */
