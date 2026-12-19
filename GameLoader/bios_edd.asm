@@ -120,14 +120,17 @@ rm16_entry:
     mov al, '!'
     out 0xe9, al
 .invoke:
+    ; Emit the marker before setting the EDD function registers. In
+    ; particular, AH=43h requires AL=0 (no verify flag).
+    mov al, 'P'
+    out 0xe9, al
     mov ah, 0x42
+    xor al, al
     cmp byte [RM_WRITE], 0
     je .call_bios
     mov ah, 0x43
     xor al, al
 .call_bios:
-    mov al, 'P'
-    out 0xe9, al
     sti
     int 0x13
     pushf
