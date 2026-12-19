@@ -66,6 +66,8 @@ pm32_entry:
     mov eax, cr4
     and eax, 0xffffffdf
     mov cr4, eax
+    mov al, 'Q'
+    out 0xe9, al
     mov eax, cr0
     and eax, 0xfffffffe
     mov cr0, eax
@@ -73,19 +75,27 @@ pm32_entry:
 
 BITS 16
 rm16_entry:
+    mov al, 'R'
+    out 0xe9, al
     xor ax, ax
     mov ds, ax
     mov es, ax
     mov ax, 0x5000
     mov ss, ax
     mov sp, 0xFFFE
+    mov al, 'S'
+    out 0xe9, al
     lidt [real_idtr]
+    mov al, 'T'
+    out 0xe9, al
     mov si, dap
     mov eax, [request_lba]
     mov [dap + 8], eax
     mov eax, [request_lba + 4]
     mov [dap + 12], eax
     mov dl, [bios_boot_drive]
+    mov al, 'U'
+    out 0xe9, al
     xor ax, ax
     mov ah, 0x42
     cmp byte [request_write], 0
