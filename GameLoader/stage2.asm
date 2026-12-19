@@ -76,8 +76,10 @@ BITS 16
 align 8
 gdt:
     dq 0
-    dq 0x00AF9A000000FFFF
-    dq 0x00CF92000000FFFF
+    dq 0x00AF9A000000FFFF       ; 0x08: 64-bit code
+    dq 0x00CF92000000FFFF       ; 0x10: 32-bit data
+    dq 0x00CF9A000000FFFF       ; 0x18: 32-bit code
+    dq 0x00009A000000FFFF       ; 0x20: 16-bit code
 gdt_end:
 gdt_descriptor:
     dw gdt_end - gdt - 1
