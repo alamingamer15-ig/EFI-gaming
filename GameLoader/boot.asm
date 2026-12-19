@@ -9,13 +9,6 @@ start:
     mov sp, 0x7C00
     sti
     mov [drive], dl
-    ; Cache the first MBR partition's start and length for runtime bounds.
-    mov eax, [0x7c00 + 446 + 8]
-    mov [0x0504], eax
-    mov eax, [0x7c00 + 446 + 12]
-    mov [0x0508], eax
-    mov al, [0x7c00 + 446 + 4]
-    mov [0x050c], al
     ; Load 128 sectors total in two BIOS-safe 64-sector chunks. The second
     ; destination starts at physical 0x10000 to avoid a 64 KiB boundary crossing.
     mov si, dap
