@@ -22,10 +22,14 @@ run_boot_test() {
         cat "$LOG" >&2 || true
         exit 1
     fi
-    grep -Fq "BOOTABLE-GAMING:LONG_MODE_OK" "$LOG"
-    grep -Fq "BIOS_EDD:READY" "$LOG"
-    grep -Fq "EXT2:MOUNT_OK" "$LOG"
-    grep -Fq "EXT2:GAMES_DIR_OK" "$LOG"
+    if ! grep -Fq "BOOTABLE-GAMING:LONG_MODE_OK" "$LOG" ||
+       ! grep -Fq "BIOS_EDD:READY" "$LOG" ||
+       ! grep -Fq "EXT2:MOUNT_OK" "$LOG" ||
+       ! grep -Fq "EXT2:GAMES_DIR_OK" "$LOG"; then
+        echo "QEMU $label boot reached an unexpected state:" >&2
+        cat "$LOG" >&2 || true
+        exit 1
+    fi
     echo "QEMU BIOS + EXT2 $label test passed."
 }
 
