@@ -1,39 +1,78 @@
-#include "fs/block.h"
 #include <stdint.h>
+#include <ext4.h>
 
 extern int bios_edd_transfer(uint64_t lba, uint32_t count,
                              void *buffer, int write);
+extern volatile uint32_t bios_partition_start;
+extern volatile uint32_t bios_partition_size;
 
-static int bios_read(void *context, uint64_t lba, uint32_t count, void *buffer) {
-    (void)context;
-    return bios_edd_transfer(lba, count, buffer, 0);
+static uint8_t usb_sector_buffer[512] __attribute__((aligned(16)));
+
+static int usb_open(struct ext4_blockdev *bdev) {
+    uint64_t first = bios_partition_start;
+    uint64_t count = bios_partition_size;
+    if (!first || !count || first + count < first)
+        return EINVAL;
+    bdev->part_offset = first * 512u;
+    bdev->part_size = count * 512u;
+    bdev->bdif->ph_bcnt = first + count;
+    return EOK;
 }
 
-static int bios_write(void *context, uint64_t lba, uint32_t count,
-                      const void *buffer) {
-    (void)context;
-    return bios_edd_transfer(lba, count, (void *)buffer, 1);
+static int usb_read(struct ext4_blockdev *bdev, void *buffer,
+                    uint64_t lba, uint32_t count) {
+    if (!count || lba >= bdev->bdif->ph_bcnt ||
+        (uint64_t)count > bdev->bdif->ph_bcnt - lba)
+        return EIO;
+    return bios_edd_transfer(lba, count, buffer, 0) == 0 ? EOK : EIO;
 }
 
-/* EDD has no portable cache-flush operation. BIOS write completion is the
- * strongest guarantee available through this interface. */
-static int bios_flush(void *context) {
-    (void)context;
-    return 0;
+static int usb_write(struct ext4_blockdev *bdev, const void *buffer,
+                     uint64_t lba, uint32_t count) {
+    (void)bdev; (void)buffer; (void)lba; (void)count;
+    return EROFS;
 }
 
-static const dnl_block_ops_t bios_ops = {
-    bios_read, bios_write, bios_flush
+static int usb_close(struct ext4_blockdev *bdev) {
+    (void)bdev;
+    return EOK;
+}
+
+static struct ext4_blockdev_iface usb_iface = {
+    .open = usb_open,
+    .bread = usb_read,
+    .bwrite = usb_write,
+    .close = usb_close,
+    .lock = 0,
+    .unlock = 0,
+    .ph_bsize = 512,
+    .ph_bcnt = 0,
+    .ph_bbuf = usb_sector_buffer,
+    .ph_refctr = 0,
+    .bread_ctr = 0,
+    .bwrite_ctr = 0,
+    .p_user = 0
 };
-static dnl_block_device_t bios_device;
 
-/* 64-bit EDD LBAs are accepted; actual capacity is bounded by the partition
- * wrapper and by BIOS read/write failures rather than an ATA geometry guess. */
-int gameloader_bios_disk_init(void) {
-    return dnl_block_device_init(&bios_device, &bios_ops, 0,
-                                 0x100000000ull, 512, 0);
+static struct ext4_blockdev usb_device = {
+    .bdif = &usb_iface,
+    .part_offset = 0,
+    .part_size = 0,
+    .bc = 0,
+    .lg_bsize = 0,
+    .lg_bcnt = 0,
+    .cache_write_back = 0,
+    .fs = 0,
+    .journal = 0
+};
+
+int gameloader_ext2_mount(void) {
+    int r = ext4_device_register(&usb_device, "usb0");
+    if (r != EOK && r != EEXIST)
+        return r;
+    return ext4_mount("usb0", "/", true);
 }
 
-dnl_block_device_t *gameloader_bios_disk_device(void) {
-    return &bios_device;
+int gameloader_ext2_games_dir_exists(void) {
+    return ext4_inode_exist("/boot/gameloader/games", EXT4_DE_DIR) == EOK;
 }
