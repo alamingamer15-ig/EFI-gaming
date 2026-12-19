@@ -38,16 +38,7 @@ bios_read_call:
     mov byte [rel request_status], 0
     mov byte [rel request_write], r14b
     cli
-    mov rax, cr0
-    btr rax, 31
-    mov cr0, rax
-    mov ecx, 0xC0000080
-    rdmsr
-    and eax, 0xfffffeff
-    wrmsr
-    mov rax, cr4
-    btr rax, 5
-    mov cr4, rax
+    ; First leave 64-bit submode while IA-32e paging is still active.
     jmp far [rel pm32_pointer]
 
 BITS 32
@@ -56,6 +47,17 @@ pm32_entry:
     mov ds, ax
     mov es, ax
     mov ss, ax
+    ; Compatibility mode is now active, so it is safe to leave IA-32e.
+    mov eax, cr0
+    and eax, 0x7fffffff
+    mov cr0, eax
+    mov ecx, 0xC0000080
+    rdmsr
+    and eax, 0xfffffeff
+    wrmsr
+    mov eax, cr4
+    and eax, 0xffffffdf
+    mov cr4, eax
     mov eax, cr0
     and eax, 0xfffffffe
     mov cr0, eax
