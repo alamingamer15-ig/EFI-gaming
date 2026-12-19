@@ -70,3 +70,48 @@ char *strcpy(char *d,const char *s) { char *r=d; while((*d++=*s++)); return r; }
 char *strncpy(char *d,const char *s,size_t n) { size_t i=0;for(;i<n&&s[i];i++)d[i]=s[i];for(;i<n;i++)d[i]=0;return d; }
 char *strchr(const char *s,int c) { for(;;s++){if(*s==(char)c)return (char*)s;if(!*s)return 0;} }
 char *strrchr(const char *s,int c) { const char *r=0;for(;;s++){if(*s==(char)c)r=s;if(!*s)break;}return (char*)r; }
+
+
+/* Freestanding qsort: in-place heapsort with O(1) auxiliary storage. */
+static void qsort_swap(unsigned char *a, unsigned char *b, size_t width) {
+    while (width--) {
+        unsigned char t = *a;
+        *a++ = *b;
+        *b++ = t;
+    }
+}
+
+static void qsort_sift(unsigned char *base, size_t root, size_t count,
+                       size_t width,
+                       int (*compare)(const void *, const void *)) {
+    for (;;) {
+        size_t child = root * 2u + 1u;
+        if (child >= count)
+            return;
+        if (child + 1u < count &&
+            compare(base + child * width,
+                    base + (child + 1u) * width) < 0)
+            ++child;
+        if (compare(base + root * width, base + child * width) >= 0)
+            return;
+        qsort_swap(base + root * width, base + child * width, width);
+        root = child;
+    }
+}
+
+void qsort(void *array, size_t count, size_t width,
+           int (*compare)(const void *, const void *)) {
+    unsigned char *base = (unsigned char *)array;
+    if (!base || !compare || count < 2u || !width)
+        return;
+
+    /* Build a max heap. */
+    for (size_t start = count / 2u; start > 0u; --start)
+        qsort_sift(base, start - 1u, count, width, compare);
+
+    /* Repeatedly move the maximum to the end. */
+    for (size_t end = count; end > 1u; --end) {
+        qsort_swap(base, base + (end - 1u) * width, width);
+        qsort_sift(base, 0u, end - 1u, width, compare);
+    }
+}
