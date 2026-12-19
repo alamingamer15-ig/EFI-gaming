@@ -13,7 +13,7 @@ extern gdt_descriptor
 %define RM_STATUS 0x60021
 %define RM_FLAGS  0x60022
 %define RM_AH     0x60023
-%define RM_DAP    0x7e00
+%define RM_DAP    0x60030
 
 bios_edd_transfer:
     cld
@@ -152,21 +152,21 @@ rm16_entry:
     ; Trace each setup instruction before issuing the packet read.
     mov al, '1'
     out 0xe9, al
-    xor ax, ax
+    mov ax, RM_SEG
     mov ds, ax
     mov al, '2'
     out 0xe9, al
     mov dl, bl
     mov al, '3'
     out 0xe9, al
-    mov si, 0x7e00
+    mov si, 0x0030
     mov al, '4'
     out 0xe9, al
     mov al, '5'
     out 0xe9, al
     mov ah, 0x42
     xor al, al
-    a32 cmp byte [RM_WRITE_PHYS], 0
+    cmp byte [RM_WRITE_OFF], 0
     je .call_bios
     mov ah, 0x43
     xor al, al
