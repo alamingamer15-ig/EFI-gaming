@@ -189,9 +189,13 @@ rm16_entry:
     ; Select AH=42 read or AH=43 write from the carried flag in BH.
     test bh, bh
     jnz .do_write
+    mov al, 'R'
+    out 0xe9, al
     mov ah, 0x42
     jmp .issue_edd
 .do_write:
+    mov al, 'W'
+    out 0xe9, al
     mov ah, 0x43
 .issue_edd:
     mov si, 0x7e00
