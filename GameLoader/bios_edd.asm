@@ -112,6 +112,8 @@ rm16_entry:
     xor ax, ax
     mov ds, ax
     mov es, ax
+    mov fs, ax
+    mov gs, ax
     ; Match the known-working MBR BIOS stack convention.
     xor ax, ax
     mov ss, ax
