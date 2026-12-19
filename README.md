@@ -7,7 +7,7 @@ An early-stage standalone x86-64 game loader for legacy BIOS / CSM. This is not 
 ## Raw USB disk layout
 
 - LBA 0: 512-byte MBR boot sector.
-- LBA 1–64: fixed-location second-stage loader, loaded using BIOS EDD.
+- LBA 1–128: second-stage loader area (up to 64 KiB), loaded in two BIOS EDD chunks.
 - LBA 2048 onward: EXT2 partition (MBR type 0x83).
 
 The image is a raw 64 MiB disk image intended for writing directly to a USB drive, not a CD image.
