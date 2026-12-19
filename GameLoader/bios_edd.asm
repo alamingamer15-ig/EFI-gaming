@@ -55,18 +55,24 @@ pm32_entry:
     mov ds, ax
     mov es, ax
     mov ss, ax
+    mov al, '1'
+    out 0xe9, al
     ; Compatibility mode is now active, so it is safe to leave IA-32e.
     mov eax, cr0
     and eax, 0x7fffffff
     mov cr0, eax
+    mov al, '2'
+    out 0xe9, al
     mov ecx, 0xC0000080
     rdmsr
     and eax, 0xfffffeff
     wrmsr
+    mov al, '3'
+    out 0xe9, al
     mov eax, cr4
     and eax, 0xffffffdf
     mov cr4, eax
-    mov al, 'Q'
+    mov al, '4'
     out 0xe9, al
     mov eax, cr0
     and eax, 0xfffffffe
