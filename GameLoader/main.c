@@ -2,7 +2,6 @@
 #include "fs/block.h"
 #include "fs/ext2.h"
 #define VGA ((volatile uint16_t*)0xB8000)
-#define PART_LBA 2048u
 extern int gameloader_bios_disk_init(void);
 extern dnl_block_device_t *gameloader_bios_disk_device(void);
 typedef struct { dnl_block_device_t *disk; uint64_t first, count; } part_t;
@@ -41,8 +40,16 @@ void bios_main(void) {
         goto halt;
     }
     part.disk = gameloader_bios_disk_device();
-    part.first = PART_LBA;
-    part.count = part.disk->block_count - PART_LBA;
+    part.first = *(volatile uint32_t *)0x0504;
+    part.count = *(volatile uint32_t *)0x0508;
+    if (*(volatile uint8_t *)0x050c != 0x83 ||
+        part.first == 0 || part.count == 0 ||
+        part.first > part.disk->block_count ||
+        part.count > part.disk->block_count - part.first) {
+        put(2, 4, "Invalid MBR EXT2 partition");
+        debug("MBR:PARTITION_INVALID\\n");
+        goto halt;
+    }
     if (dnl_block_device_init(&partdev, &part_ops, &part,
                               part.count, 512, 0)) {
         put(2, 4, "Partition block device failed");
