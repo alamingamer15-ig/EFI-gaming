@@ -8,6 +8,7 @@ global bios_partition_type
 extern gdt_descriptor
 
 %define RM_SEG    0x6000
+%define RM_HANDOFF_PHYS 0x60000
 %define RM_WRITE_PHYS 0x60020
 %define RM_WRITE_OFF  0x0020
 %define RM_STATUS 0x60021
@@ -31,7 +32,8 @@ bios_edd_transfer:
     out 0xe9, al
     mov al, [rel bios_boot_drive]
     call bios_debug_hex8
-    movzx ebx, byte [rel bios_boot_drive]
+    mov al, [rel bios_boot_drive]
+    mov [abs RM_HANDOFF_PHYS], al
     mov r15, rdi
     ; Emit the actual physical LBA and sector count passed by lwext4.
     mov al, 'L'
@@ -119,10 +121,10 @@ rm16_entry:
     mov ss, ax
     mov sp, 0x7C00
     a32 o32 lidt [real_idtr]
-    ; The boot drive is carried in BL across the mode transition.
+    ; Restore the saved BIOS drive from the reserved physical handoff byte.
     mov ax, RM_SEG
     mov ds, ax
-    mov dl, bl
+    mov dl, [0]
     mov al, 'T'
     out 0xe9, al
 
@@ -158,7 +160,7 @@ rm16_entry:
     mov ds, ax
     mov al, '2'
     out 0xe9, al
-    mov dl, bl
+    mov dl, [0]
     mov al, '3'
     out 0xe9, al
     mov si, 0x0030
@@ -167,17 +169,13 @@ rm16_entry:
     mov al, '5'
     out 0xe9, al
     ; Sanity-check the real-mode INT 13h path without a DAP first.
-    push bx
-    push dx
     mov ah, 0x08
     sti
     int 0x13
-    pop dx
-    pop bx
     cli
     mov ax, RM_SEG
     mov ds, ax
-    mov dl, bl
+    mov dl, [0]
     mov si, 0x0030
     mov al, 'G'
     out 0xe9, al
