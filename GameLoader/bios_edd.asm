@@ -5,6 +5,7 @@ global bios_boot_drive
 global bios_partition_start
 global bios_partition_size
 global bios_partition_type
+global bios_saved_gdtr
 
 ; int bios_edd_transfer(uint64_t lba, uint32_t count, void *buffer, int write)
 ; One-sector EDD requests use a low-memory bounce buffer for BIOS compatibility.
@@ -92,6 +93,7 @@ rm16_entry:
     mov al, 'S'
     out 0xe9, al
     lidt [real_idtr]
+    o32 lgdt [bios_saved_gdtr]
     mov al, 'T'
     out 0xe9, al
     mov si, dap
@@ -148,6 +150,7 @@ bios_count_mark:
     mov ds, dx
     test al, 1
     setnz byte [request_status]
+    o32 lgdt [gdt_descriptor]
     mov eax, cr0
     or eax, 1
     mov cr0, eax
@@ -237,3 +240,5 @@ bios_boot_drive: db 0
 bios_partition_start: dd 0
 bios_partition_size: dd 0
 bios_partition_type: db 0
+align 8
+bios_saved_gdtr: times 6 db 0
