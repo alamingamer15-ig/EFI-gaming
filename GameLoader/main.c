@@ -4,6 +4,8 @@
 #define VGA ((volatile uint16_t*)0xB8000)
 extern int gameloader_bios_disk_init(void);
 extern dnl_block_device_t *gameloader_bios_disk_device(void);
+extern volatile uint32_t bios_partition_start, bios_partition_size;
+extern volatile uint8_t bios_partition_type;
 typedef struct { dnl_block_device_t *disk; uint64_t first, count; } part_t;
 static part_t part;
 static dnl_block_device_t partdev;
@@ -40,9 +42,9 @@ void bios_main(void) {
         goto halt;
     }
     part.disk = gameloader_bios_disk_device();
-    part.first = *(volatile uint32_t *)0x0504;
-    part.count = *(volatile uint32_t *)0x0508;
-    if (*(volatile uint8_t *)0x050c != 0x83 ||
+    part.first = bios_partition_start;
+    part.count = bios_partition_size;
+    if (bios_partition_type != 0x83 ||
         part.first == 0 || part.count == 0 ||
         part.first > part.disk->block_count ||
         part.count > part.disk->block_count - part.first) {
