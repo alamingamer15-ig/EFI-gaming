@@ -131,6 +131,7 @@ rm16_entry:
     mov sp, 0x7C00
     a32 o32 lidt [real_idtr]
     ; Carry the BIOS boot drive in BL across the mode transition.
+    xor dx, dx
     mov dl, bl
     mov al, 'T'
     out 0xe9, al
@@ -174,6 +175,7 @@ rm16_entry:
     mov al, '5'
     out 0xe9, al
     ; Verify the BIOS interrupt path with a geometry query before EDD.
+    xor dx, dx
     mov dl, 0x80
     mov ah, 0x08
     cli
@@ -184,6 +186,7 @@ rm16_entry:
     xor ax, ax
     mov ds, ax
     mov si, 0x7e00
+    xor dx, dx
     mov dl, 0x80
     mov ah, 0x42
     xor al, al
