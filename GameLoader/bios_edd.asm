@@ -13,7 +13,7 @@ extern gdt_descriptor
 %define RM_STATUS 0x60021
 %define RM_FLAGS  0x60022
 %define RM_AH     0x60023
-%define RM_DAP    0x7000
+%define RM_DAP    0x60030
 
 bios_edd_transfer:
     cld
@@ -47,13 +47,13 @@ bios_loop:
     mov word [abs RM_DAP], 0x0010
     mov word [abs RM_DAP + 2], 1
     mov word [abs RM_DAP + 4], 0
-    mov word [abs RM_DAP + 6], 0x6100
+    mov word [abs RM_DAP + 6], 0x5000
     mov [abs RM_DAP + 8], r15
     mov dword [abs RM_DAP + 12], 0
     test r14d, r14d
     jz .do_read
     mov rsi, r12
-    mov edi, 0x61000
+    mov edi, 0x50000
     mov ecx, 512
     rep movsb
 .do_read:
@@ -132,21 +132,21 @@ rm16_entry:
     ; Trace each setup instruction before issuing the packet read.
     mov al, '1'
     out 0xe9, al
-    xor ax, ax
+    mov ax, RM_SEG
     mov ds, ax
     mov al, '2'
     out 0xe9, al
     mov dl, bl
     mov al, '3'
     out 0xe9, al
-    mov si, 0x7000
+    mov si, 0x0030
     mov al, '4'
     out 0xe9, al
     mov al, '5'
     out 0xe9, al
     mov ah, 0x42
     xor al, al
-    a32 cmp byte [RM_WRITE_PHYS], 0
+    cmp byte [RM_WRITE_OFF], 0
     je .call_bios
     mov ah, 0x43
     xor al, al
@@ -213,7 +213,7 @@ lm64_return:
     jne bios_bad_after
     test r14d, r14d
     jnz bios_advance
-    mov esi, 0x61000
+    mov esi, 0x50000
     mov rdi, r12
     mov ecx, 512
     rep movsb
