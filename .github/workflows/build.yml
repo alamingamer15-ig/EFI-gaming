@@ -48,9 +48,9 @@ jobs:
           test -s "$ISO"
           file "$ISO"
       - name: Test BIOS El Torito ISO boot in QEMU
-        run: |
-          sed 's#EFI-gaming-x86_64.iso#bootable-gaming-x86_64.iso#' BIOS/tests/qemu-iso-boot.sh > /tmp/qemu-iso-boot.sh
-          bash /tmp/qemu-iso-boot.sh
+        env:
+          ISO_PATH: bootable-gaming-x86_64.iso
+        run: bash BIOS/tests/qemu-iso-boot.sh
       - name: Upload BIOS boot image
         uses: actions/upload-artifact@v4
         with:
