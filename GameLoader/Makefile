@@ -5,7 +5,24 @@ OBJCOPY ?= llvm-objcopy
 BUILD := build
 CFLAGS := --target=x86_64-elf -ffreestanding -fno-builtin -fno-stack-protector -fno-pic -mno-red-zone -mcmodel=small -O2 -Wall -Wextra -Ifs/lwext4/include -I.
 LDFLAGS := -nostdlib -static -T linker.ld
-LWEXT4_SRCS := $(wildcard fs/lwext4/src/*.c)
+# Explicit EXT2-only source set. EXT3/EXT4 extent, journal, xattr and mkfs
+# implementations are deliberately not built or linked.
+LWEXT4_SRCS := fs/lwext4/src/ext4.c \
+ fs/lwext4/src/ext4_balloc.c \
+ fs/lwext4/src/ext4_bcache.c \
+ fs/lwext4/src/ext4_bitmap.c \
+ fs/lwext4/src/ext4_block_group.c \
+ fs/lwext4/src/ext4_blockdev.c \
+ fs/lwext4/src/ext4_crc32.c \
+ fs/lwext4/src/ext4_debug.c \
+ fs/lwext4/src/ext4_dir.c \
+ fs/lwext4/src/ext4_dir_idx.c \
+ fs/lwext4/src/ext4_fs.c \
+ fs/lwext4/src/ext4_hash.c \
+ fs/lwext4/src/ext4_ialloc.c \
+ fs/lwext4/src/ext4_inode.c \
+ fs/lwext4/src/ext4_super.c \
+ fs/lwext4/src/ext4_trans.c
 LWEXT4_OBJS := $(patsubst fs/lwext4/src/%.c,$(BUILD)/lwext4_%.o,$(LWEXT4_SRCS))
 OBJS := $(BUILD)/stage2.o $(BUILD)/bios_edd.o $(BUILD)/main.o $(BUILD)/bios_disk.o $(BUILD)/lwext4_port.o $(LWEXT4_OBJS)
 .PHONY: all image test test-layout test-qemu clean
