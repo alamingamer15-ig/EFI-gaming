@@ -81,6 +81,17 @@ bios_loop:
     mov word [abs RM_DAP + 6], 0x4000
     mov [abs RM_DAP + 8], r15
     mov dword [abs RM_DAP + 12], 0
+    ; Dump the exact 16-byte DAP as constructed before entering firmware.
+    mov al, 'D'
+    out 0xe9, al
+    mov rsi, RM_DAP
+    mov ecx, 16
+.dap_hex:
+    mov al, [rsi]
+    call bios_debug_hex8
+    inc rsi
+    dec ecx
+    jnz .dap_hex
     test r14d, r14d
     jz .do_read
     mov rsi, r12
