@@ -183,7 +183,7 @@ align 4
 real_idtr:
     dw 0x03ff
     dd 0
-align 4
+align 16
 dap:
     db 0x10, 0
     dw 1
