@@ -1,0 +1,152 @@
+BITS 64
+section .text
+global bios_edd_transfer
+
+; int bios_edd_transfer(uint64_t lba, uint32_t count, void *buffer, int write)
+; One-sector EDD requests use a low-memory bounce buffer for BIOS compatibility.
+bios_edd_transfer:
+    test esi, esi
+    jz .bad
+    test rdx, rdx
+    jz .bad
+    push rbx
+    push rbp
+    push r12
+    push r13
+    push r14
+    push r15
+    mov r15, rdi
+    mov r13d, esi
+    mov r12, rdx
+    mov r14d, ecx
+.loop:
+    test r13d, r13d
+    jz .ok
+    test r14d, r14d
+    jz .read_call
+    mov rsi, r12
+    mov edi, 0x61000
+    mov ecx, 512
+    rep movsb
+.read_call:
+    mov [rel request_lba], r15
+    mov [rel saved_rsp], rsp
+    mov byte [rel request_status], 0
+    mov byte [rel request_write], r14b
+    cli
+    mov eax, cr0
+    and eax, 0x7fffffff
+    mov cr0, eax
+    mov ecx, 0xC0000080
+    rdmsr
+    and eax, 0xfffffeff
+    wrmsr
+    mov eax, cr4
+    and eax, 0xffffffdf
+    mov cr4, eax
+    jmp far [rel pm32_pointer]
+
+BITS 32
+pm32_entry:
+    mov ax, 0x10
+    mov ds, ax
+    mov es, ax
+    mov ss, ax
+    mov eax, cr0
+    and eax, 0xfffffffe
+    mov cr0, eax
+    jmp 0x0000:rm16_entry
+
+BITS 16
+rm16_entry:
+    xor ax, ax
+    mov ds, ax
+    mov es, ax
+    mov ss, ax
+    mov sp, 0x7000
+    mov si, dap
+    mov dl, [0x0500]
+    mov ah, 0x42
+    cmp byte [request_write], 0
+    je .invoke
+    mov ah, 0x43
+    mov al, 0
+.invoke:
+    int 0x13
+    setc byte [request_status]
+    cli
+    mov eax, cr0
+    or eax, 1
+    mov cr0, eax
+    jmp dword 0x18:pm32_return
+
+BITS 32
+pm32_return:
+    mov ax, 0x10
+    mov ds, ax
+    mov es, ax
+    mov ss, ax
+    mov eax, cr4
+    or eax, 1 << 5
+    mov cr4, eax
+    mov ecx, 0xC0000080
+    rdmsr
+    or eax, 1 << 8
+    wrmsr
+    mov eax, 0x1000
+    mov cr3, eax
+    mov eax, cr0
+    or eax, 0x80000001
+    mov cr0, eax
+    jmp far [lm64_pointer]
+
+BITS 64
+lm64_return:
+    mov rsp, [rel saved_rsp]
+    cmp byte [rel request_status], 0
+    jne .bad_after
+    cmp r14d, 0
+    jne .advance
+    mov esi, 0x61000
+    mov rdi, r12
+    mov ecx, 512
+    rep movsb
+.advance:
+    inc r15
+    add r12, 512
+    dec r13d
+    jmp .loop
+.ok:
+    xor eax, eax
+    jmp .out
+.bad_after:
+    mov eax, -1
+.out:
+    pop r15
+    pop r14
+    pop r13
+    pop r12
+    pop rbp
+    pop rbx
+    ret
+.bad:
+    mov eax, -1
+    ret
+
+align 8
+pm32_pointer:
+    dq pm32_entry
+    dw 0x18
+lm64_pointer:
+    dd lm64_return
+    dw 0x08
+align 4
+dap:
+    db 0x10, 0
+    dw 1
+    dw 0, 0x6100
+    dq 0
+request_lba: dq 0
+saved_rsp: dq 0
+request_status: db 0
+request_write: db 0
