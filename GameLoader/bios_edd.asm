@@ -76,8 +76,9 @@ rm16_entry:
     xor ax, ax
     mov ds, ax
     mov es, ax
+    mov ax, 0x5000
     mov ss, ax
-    mov sp, 0x7C00
+    mov sp, 0xFFFE
     lidt [real_idtr]
     mov si, dap
     mov eax, [request_lba]
