@@ -22,6 +22,8 @@ bios_edd_transfer:
     jz bios_bad
     test rdx, rdx
     jz bios_bad
+    cmp esi, 127
+    ja bios_bad
     push rbx
     push rbp
     push r12
@@ -70,13 +72,11 @@ bios_edd_transfer:
     mov r12, rdx
     mov r14d, ecx
 
-bios_loop:
-    test r13d, r13d
-    jz bios_ok
+bios_once:
     ; Use the low conventional-memory BIOS bounce buffer.
     mov byte [abs RM_STATUS], 0
     mov word [abs RM_DAP], 0x0010
-    mov word [abs RM_DAP + 2], 1
+    mov word [abs RM_DAP + 2], r13w
     mov word [abs RM_DAP + 4], 0
     mov word [abs RM_DAP + 6], 0x4000
     mov [abs RM_DAP + 8], r15
@@ -96,7 +96,8 @@ bios_loop:
     jz .do_read
     mov rsi, r12
     mov edi, 0x40000
-    mov ecx, 512
+    mov ecx, r13d
+    shl ecx, 9
     rep movsb
 .do_read:
     mov al, 'A'
@@ -268,14 +269,10 @@ lm64_return:
     jnz bios_advance
     mov esi, 0x40000
     mov rdi, r12
-    mov ecx, 512
+    mov ecx, r13d
+    shl ecx, 9
     rep movsb
 bios_advance:
-    inc r15
-    add r12, 512
-    dec r13d
-    jmp bios_loop
-bios_ok:
     xor eax, eax
     jmp bios_out
 bios_bad_after:
