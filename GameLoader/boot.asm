@@ -26,7 +26,34 @@ start:
     int 0x13
     jc error
     mov dl, [drive]
+    mov al, 'M'
+    out 0xe9, al
+    mov al, dl
+    call debug_hex8
     jmp 0:0x8000
+debug_hex8:
+    push ax
+    push bx
+    mov bl, al
+    shr al, 4
+    call debug_nibble
+    mov al, bl
+    and al, 0x0f
+    call debug_nibble
+    pop bx
+    pop ax
+    ret
+debug_nibble:
+    and al, 0x0f
+    cmp al, 9
+    jbe .digit
+    add al, 'A' - 10
+    jmp .emit
+.digit:
+    add al, '0'
+.emit:
+    out 0xe9, al
+    ret
 error:
     mov si, msg
 .loop:
