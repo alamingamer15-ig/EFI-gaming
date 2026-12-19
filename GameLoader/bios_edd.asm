@@ -164,6 +164,21 @@ rm16_entry:
     out 0xe9, al
     mov al, '5'
     out 0xe9, al
+    ; Sanity-check the real-mode INT 13h path without a DAP first.
+    push bx
+    push dx
+    mov ah, 0x08
+    sti
+    int 0x13
+    pop dx
+    pop bx
+    cli
+    mov ax, RM_SEG
+    mov ds, ax
+    mov dl, bl
+    mov si, 0x0030
+    mov al, 'G'
+    out 0xe9, al
     mov ah, 0x42
     xor al, al
     cmp byte [RM_WRITE_OFF], 0
