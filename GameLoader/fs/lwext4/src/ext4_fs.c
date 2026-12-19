@@ -56,6 +56,8 @@
 #include <ext4_ialloc.h>
 #include <ext4_extent.h>
 
+#define FS_TRACE(c) __asm__ volatile("outb %0,$0xE9" : : "a"(c))
+
 #include <string.h>
 
 int ext4_fs_init(struct ext4_fs *fs, struct ext4_blockdev *bdev,

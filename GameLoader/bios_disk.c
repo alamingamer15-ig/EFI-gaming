@@ -6,6 +6,8 @@ extern int bios_edd_transfer(uint64_t lba, uint32_t count,
 extern volatile uint32_t bios_partition_start;
 extern volatile uint32_t bios_partition_size;
 
+static void disk_trace(char c) { __asm__ volatile("outb %0,$0xE9" : : "a"(c)); }
+
 static uint8_t usb_sector_buffer[512] __attribute__((aligned(16)));
 
 static int usb_open(struct ext4_blockdev *bdev) {
@@ -67,10 +69,15 @@ static struct ext4_blockdev usb_device = {
 };
 
 int gameloader_ext2_mount(void) {
+    disk_trace('A');
     int r = ext4_device_register(&usb_device, "usb0");
+    disk_trace('B');
     if (r != EOK && r != EEXIST)
         return r;
-    return ext4_mount("usb0", "/", true);
+    disk_trace('C');
+    r = ext4_mount("usb0", "/", true);
+    disk_trace('D');
+    return r;
 }
 
 int gameloader_ext2_games_dir_exists(void) {
