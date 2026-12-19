@@ -23,8 +23,13 @@ jobs:
           make CC=clang LD=ld.lld OBJCOPY=llvm-objcopy
           make test
           file build/boot.bin build/stage2.elf build/bios.img
-      - uses: actions/upload-artifact@v4
+      - name: Upload disk image and QEMU diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
         with:
-          name: bootable-gaming-bios-x86_64-ext2
-          path: GameLoader/build/bios.img
-          if-no-files-found: error
+          name: bootable-gaming-bios-debug
+          path: |
+            GameLoader/build/bios.img
+            GameLoader/build/qemu-debug.log
+            GameLoader/build/qemu-trace.log
+          if-no-files-found: ignore
