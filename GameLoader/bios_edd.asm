@@ -176,7 +176,7 @@ rm16_entry:
     ; Verify the BIOS interrupt path with a geometry query before EDD.
     mov dl, 0x80
     mov ah, 0x08
-    sti
+    cli
     int 0x13
     cli
     mov al, 'G'
