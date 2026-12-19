@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: GPL-3.0-only */
 #ifndef DNL_FS_BLOCK_H
 #define DNL_FS_BLOCK_H
 
