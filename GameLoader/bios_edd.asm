@@ -90,18 +90,18 @@ pm32_entry:
     mov ds, ax
     mov es, ax
     mov ss, ax
+    ; Return firmware to a clean legacy real-mode control-register state.
     mov eax, cr0
     and eax, 0x7fffffff
     mov cr0, eax
-    mov ecx, 0xC0000080
-    rdmsr
-    and eax, 0xfffffeff
-    wrmsr
-    mov eax, cr4
-    and eax, 0xffffffdf
+    xor eax, eax
+    mov cr3, eax
     mov cr4, eax
-    mov eax, cr0
-    and eax, 0xfffffffe
+    mov ecx, 0xC0000080
+    xor eax, eax
+    xor edx, edx
+    wrmsr
+    mov eax, 0x10
     mov cr0, eax
     jmp word 0x0000:rm16_entry
 
