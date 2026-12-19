@@ -6,6 +6,7 @@ global bios_partition_start
 global bios_partition_size
 global bios_partition_type
 global bios_saved_gdtr
+extern gdt_descriptor
 
 ; int bios_edd_transfer(uint64_t lba, uint32_t count, void *buffer, int write)
 ; One-sector EDD requests use a low-memory bounce buffer for BIOS compatibility.
