@@ -14,7 +14,7 @@ dd if="$BUILD/boot.bin" of="$IMAGE" bs=446 count=1 conv=notrunc status=none
 dd if="$BUILD/stage2.bin" of="$IMAGE" bs=512 seek=1 conv=notrunc status=none
 PART_SECTORS=$((SECTORS - PART_START))
 truncate -s $((PART_SECTORS * 512)) "$PART"
-mkfs.ext2 -F -b 1024 -I 128 -O ^has_journal,^dir_index,^extent,^64bit,^metadata_csum "$PART" >/dev/null
+mkfs.ext2 -F -b 1024 -I 128 -O none,filetype,sparse_super,large_file "$PART" >/dev/null
 sudo mount -o loop "$PART" "$MOUNT"
 cleanup(){ sudo umount "$MOUNT" 2>/dev/null || true; }
 trap cleanup EXIT
