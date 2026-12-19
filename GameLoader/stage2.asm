@@ -7,6 +7,7 @@ extern __bss_end
 
 stage2_start:
     cli
+    cld
     xor ax, ax
     mov ds, ax
     mov es, ax
@@ -20,7 +21,6 @@ stage2_start:
     out 0x92, al
 
     ; Clear and build identity-mapped paging structures below 64 KiB.
-    cld
     mov edi, 0x1000
     xor eax, eax
     mov ecx, 3072
@@ -41,6 +41,20 @@ stage2_start:
 
     lgdt [gdt_descriptor]
 
+    ; Real mode -> 32-bit protected mode.
+    mov eax, cr0
+    or eax, 1
+    mov cr0, eax
+    jmp 0x18:protected_mode_start
+
+BITS 32
+protected_mode_start:
+    mov ax, 0x10
+    mov ds, ax
+    mov es, ax
+    mov ss, ax
+    mov esp, 0x7C00
+
     mov eax, cr4
     or eax, 1 << 5
     mov cr4, eax
@@ -53,10 +67,10 @@ stage2_start:
     or eax, 1 << 8
     wrmsr
 
+    ; Enable paging only after PE, PAE and LME are all active.
     mov eax, cr0
     or eax, 1 << 31
     mov cr0, eax
-
     jmp 0x08:long_mode_start
 
 BITS 64
@@ -69,8 +83,9 @@ long_mode_start:
     mov gs, ax
     mov rsp, 0x7C00
     xor rbp, rbp
-    ; The ELF loader does not copy .bss from the disk image. Clear it here
-    ; before C globals (including EXT2 buffers) are used.
+
+    ; The ELF loader does not copy .bss from the disk image. Clear it before
+    ; C globals (including the EXT2 buffers and BIOS block device) are used.
     cld
     lea rdi, [rel __bss_start]
     lea rcx, [rel __bss_end]
@@ -78,6 +93,7 @@ long_mode_start:
     xor eax, eax
     rep stosb
     call bios_main
+
 .hang:
     cli
     hlt
@@ -90,7 +106,6 @@ gdt:
     dq 0x00AF9A000000FFFF       ; 0x08: 64-bit code
     dq 0x00CF92000000FFFF       ; 0x10: 32-bit data
     dq 0x00CF9A000000FFFF       ; 0x18: 32-bit code
-    dq 0x00009A000000FFFF       ; 0x20: 16-bit code
 gdt_end:
 gdt_descriptor:
     dw gdt_end - gdt - 1
