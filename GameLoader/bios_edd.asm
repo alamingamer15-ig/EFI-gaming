@@ -155,24 +155,24 @@ bios_count_mark:
     out 0xe9, al
     sti
     int 0x13
-    mov [bios_return_ah - 0x8000], ah
     mov al, 'D'
     out 0xe9, al
     pushf
     cli
-    pop ax
-    mov [bios_return_flags - 0x8000], al
+    pop bx
+    xor dx, dx
+    mov ds, dx
+    mov [bios_return_ah - 0x8000], ah
+    mov [bios_return_flags - 0x8000], bl
     mov al, 'F'
     out 0xe9, al
-    mov al, [bios_return_flags - 0x8000]
+    mov al, bl
     call bios_debug_hex8
     mov al, 'h'
     out 0xe9, al
     mov al, [bios_return_ah - 0x8000]
     call bios_debug_hex8
-    xor dx, dx
-    mov ds, dx
-    test al, 1
+    test bl, 1
     mov ax, 0x0800
     mov ds, ax
     setnz byte [request_status - 0x8000]
