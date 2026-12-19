@@ -20,20 +20,34 @@ stage2_start:
     mov ds, ax
     mov es, ax
     mov ss, ax
-    ; Preserve boot metadata outside the linked image. The .data globals are
-    ; initialized after the long-mode BSS/data setup below.
-    mov [0x0500], dl
+    mov sp, 0x7C00
+
+    ; Keep handoff data and BIOS packets out of the first 4 KiB:
+    ; Linux documents 0x0000-0x0fff as BIOS/MBR-reserved, and GRUB
+    ; likewise keeps its own state in its loaded image/allocated buffers.
+    ; Reserve 0x60000-0x62000, after checking conventional memory with INT 12h.
+    mov ax, 0x6000
+    mov es, ax
+    mov [es:0x0000], dl
     mov al, 's'
     out 0xe9, al
-    mov al, [0x0500]
+    mov al, [es:0x0000]
     call stage2_hex8
     mov eax, [0x7c00 + 446 + 8]
-    mov [0x0504], eax
+    mov [es:0x0004], eax
     mov eax, [0x7c00 + 446 + 12]
-    mov [0x0508], eax
+    mov [es:0x0008], eax
     mov al, [0x7c00 + 446 + 4]
-    mov [0x050c], al
-    mov sp, 0x7C00
+    mov [es:0x000c], al
+
+    ; INT 12h reports conventional memory in KiB, excluding the EBDA.
+    ; 0x62000 is 392 KiB; require the entire reserved window to be below it.
+    int 0x12
+    cmp ax, 392
+    jb .low_memory
+    xor ax, ax
+    mov ds, ax
+    mov es, ax
 
     ; Enable A20 through the fast gate.
     in al, 0x92
@@ -68,6 +82,14 @@ stage2_start:
     or eax, 1
     mov cr0, eax
     jmp 0x18:protected_mode_start
+
+.low_memory:
+    mov al, '!'
+    out 0xe9, al
+    cli
+.low_memory_halt:
+    hlt
+    jmp .low_memory_halt
 
 BITS 16
 stage2_hex8:
@@ -140,13 +162,13 @@ long_mode_start:
     xor eax, eax
     rep stosb
     ; Restore the boot metadata after clearing .bss.
-    mov al, byte [0x0500]
+    mov al, byte [abs 0x60000]
     mov [rel bios_boot_drive], al
-    mov eax, dword [0x0504]
+    mov eax, dword [abs 0x60004]
     mov [rel bios_partition_start], eax
-    mov eax, dword [0x0508]
+    mov eax, dword [abs 0x60008]
     mov [rel bios_partition_size], eax
-    mov al, byte [0x050c]
+    mov al, byte [abs 0x6000c]
     mov [rel bios_partition_type], al
     call bios_main
 

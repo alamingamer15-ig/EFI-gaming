@@ -7,12 +7,12 @@ global bios_partition_size
 global bios_partition_type
 extern gdt_descriptor
 
-%define RM_DRIVE  0x0500
-%define RM_WRITE  0x0604
-%define RM_STATUS 0x0605
-%define RM_FLAGS  0x0606
-%define RM_AH     0x0607
-%define RM_DAP    0x0610
+%define RM_SEG    0x6000
+%define RM_WRITE  0x60020
+%define RM_STATUS 0x60021
+%define RM_FLAGS  0x60022
+%define RM_AH     0x60023
+%define RM_DAP    0x60030
 
 bios_edd_transfer:
     cld
@@ -38,8 +38,8 @@ bios_edd_transfer:
 bios_loop:
     test r13d, r13d
     jz bios_ok
-    ; Stage two saved the BIOS-supplied DL at 0000:0500 before changing modes.
-    ; Reuse that canonical handoff slot instead of a second scratch byte.
+    ; Use the reserved conventional-memory window at physical 0x60000.
+    ; Stage two validated it against the INT 12h conventional-memory limit.
     mov byte [abs RM_WRITE], r14b
     mov byte [abs RM_STATUS], 0
     mov word [abs RM_DAP], 0x0010
@@ -95,7 +95,9 @@ rm16_entry:
     mov ss, ax
     mov sp, 0xFFFE
     a32 o32 lidt [real_idtr]
-    mov dl, [RM_DRIVE]
+    mov ax, RM_SEG
+    mov ds, ax
+    mov dl, [0]
     mov al, 'T'
     out 0xe9, al
 
@@ -142,10 +144,10 @@ rm16_entry:
 
     ; Reload every documented input after the probe; BIOS calls may alter
     ; general registers and segment registers.
-    xor ax, ax
+    mov ax, RM_SEG
     mov ds, ax
-    mov dl, [RM_DRIVE]
-    mov si, RM_DAP
+    mov dl, [0]
+    mov si, 0x0030
     mov al, 'P'
     out 0xe9, al
     mov ah, 0x42
@@ -166,14 +168,16 @@ rm16_entry:
     pushf
     push ax
     cli
-    xor ax, ax
+    mov ax, RM_SEG
     mov ds, ax
     pop dx
     pop bx
-    mov [RM_FLAGS], bl
-    mov [RM_AH], dh
+    mov [0x0022], bl
+    mov [0x0023], dh
     and bl, 1
-    mov [RM_STATUS], bl
+    mov [0x0021], bl
+    xor ax, ax
+    mov ds, ax
     mov al, 'D'
     out 0xe9, al
     mov al, 'F'
