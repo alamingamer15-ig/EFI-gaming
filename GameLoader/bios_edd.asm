@@ -129,12 +129,20 @@ rm16_entry:
     out 0xe9, al
 
     ; The MBR already used AH=42h successfully to load stage two.
-    ; Reuse that proven EDD packet-read path instead of probing AH=41h again.
+    ; Trace each setup instruction before issuing the packet read.
+    mov al, '1'
+    out 0xe9, al
     mov ax, RM_SEG
     mov ds, ax
+    mov al, '2'
+    out 0xe9, al
     mov dl, bl
+    mov al, '3'
+    out 0xe9, al
     mov si, 0x0030
-    mov al, 'P'
+    mov al, '4'
+    out 0xe9, al
+    mov al, '5'
     out 0xe9, al
     mov ah, 0x42
     xor al, al
