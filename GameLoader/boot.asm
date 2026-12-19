@@ -15,7 +15,13 @@ start:
     mov dl, [drive]
     mov ah, 0x42
     int 0x13
-    jc error
+    pushf
+    xor ax, ax
+    mov ds, ax
+    mov es, ax
+    pop ax
+    test al, 1
+    jnz error
     mov word [dap + 4], 0
     mov word [dap + 6], 0x1000
     mov dword [dap + 8], 65
@@ -24,7 +30,13 @@ start:
     mov dl, [drive]
     mov ah, 0x42
     int 0x13
-    jc error
+    pushf
+    xor ax, ax
+    mov ds, ax
+    mov es, ax
+    pop ax
+    test al, 1
+    jnz error
     mov dl, [drive]
     mov al, 'M'
     out 0xe9, al
