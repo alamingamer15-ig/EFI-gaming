@@ -1,16 +1,14 @@
-name: Build GameLoader
+name: Build Legacy BIOS GameLoader
 
 on:
   push:
     branches: [main]
     paths:
-      - "GameLoader/**"
       - "BIOS/**"
       - "Games/**"
       - ".github/workflows/build.yml"
   pull_request:
     paths:
-      - "GameLoader/**"
       - "BIOS/**"
       - "Games/**"
       - ".github/workflows/build.yml"
@@ -21,36 +19,16 @@ permissions:
 
 jobs:
   build:
-    name: Test and build BIOS + UEFI images
+    name: Build and test x86-64 Legacy BIOS image
     runs-on: ubuntu-latest
-
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
-
       - name: Install build tools
         run: |
           sudo apt-get update
           sudo apt-get install --yes clang lld llvm nasm make dosfstools mtools xorriso qemu-system-x86
-
-      - name: Run GameLoader unit tests
-        run: |
-          cc -std=c11 -Wall -Wextra -Werror \
-            -IGameLoader/Include \
-            GameLoader/Source/config.c GameLoader/Tests/test_config.c \
-            -o /tmp/gameloader-config-tests
-          /tmp/gameloader-config-tests
-
-      - name: Build UEFI GameLoader
-        working-directory: GameLoader
-        run: make
-
-      - name: Verify EFI output
-        run: |
-          test -s GameLoader/build/BOOTX64.EFI
-          file GameLoader/build/BOOTX64.EFI
-
-      - name: Build 64-bit legacy BIOS bootstrap
+      - name: Build and test Legacy BIOS GameLoader
         working-directory: BIOS
         run: |
           make CC=clang LD=ld.lld OBJCOPY=llvm-objcopy
@@ -59,89 +37,29 @@ jobs:
           test -s build/bios.img
           test "$(stat -c%s build/bios.img)" -eq 1474560
           file build/boot.bin build/stage2.elf build/bios.img
-
-      - name: Create dual BIOS/UEFI ISO
-        shell: bash
+      - name: Create BIOS-only bootable ISO
         run: |
           set -euo pipefail
-
-          STAGE="$RUNNER_TEMP/efi-gaming-iso"
-          ESP="$RUNNER_TEMP/efi-gaming-esp.img"
-          ISO="$GITHUB_WORKSPACE/EFI-gaming-x86_64.iso"
-
+          STAGE="$RUNNER_TEMP/bootable-gaming-iso"
+          ISO="$GITHUB_WORKSPACE/bootable-gaming-x86_64.iso"
           mkdir -p "$STAGE/BIOS"
           cp BIOS/build/bios.img "$STAGE/BIOS/bios.img"
-          truncate -s 64M "$ESP"
-          mkfs.vfat "$ESP"
-
-          mmd -i "$ESP" ::/EFI
-          mmd -i "$ESP" ::/EFI/BOOT
-          mmd -i "$ESP" ::/EFI/EFI-gaming
-          mmd -i "$ESP" ::/EFI/EFI-gaming/Games
-          mcopy -i "$ESP" GameLoader/build/BOOTX64.EFI ::/EFI/BOOT/BOOTX64.EFI
-
-          if [ -f GameLoader/games.cfg ]; then
-            mcopy -i "$ESP" GameLoader/games.cfg ::/EFI/EFI-gaming/games.cfg
-          else
-            : > "$RUNNER_TEMP/games.cfg"
-            mcopy -i "$ESP" "$RUNNER_TEMP/games.cfg" ::/EFI/EFI-gaming/games.cfg
-          fi
-
-          if [ -d Games ]; then
-            while IFS= read -r -d '' game; do
-              relative="${game#Games/}"
-              destination="::/EFI/EFI-gaming/Games/${relative}"
-              parent="$(dirname "$relative")"
-              if [ "$parent" != "." ]; then
-                IFS='/' read -r -a parts <<< "$parent"
-                current="::/EFI/EFI-gaming/Games"
-                for part in "${parts[@]}"; do
-                  current="$current/$part"
-                  mmd -i "$ESP" "$current" 2>/dev/null || true
-                done
-              fi
-              mcopy -i "$ESP" "$game" "$destination"
-            done < <(find Games -type f -iname '*.efi' -print0)
-          fi
-
-          cp "$ESP" "$STAGE/efi.img"
-
-          # BIOS uses a 1.44 MiB El Torito floppy-emulation image.
-          # UEFI uses a separate no-emulation FAT EFI System Partition image.
-          xorriso -as mkisofs \
-            -R -J -V EFI_GAMING \
-            -o "$ISO" \
-            -b BIOS/bios.img \
-            -c boot.cat \
-            -eltorito-alt-boot \
-            -e efi.img \
-            -no-emul-boot \
-            -isohybrid-gpt-basdat \
-            "$STAGE"
-
+          xorriso -as mkisofs -R -J -V BOOTABLE_GAMING -o "$ISO" -b BIOS/bios.img -c boot.cat "$STAGE"
           test -s "$ISO"
           file "$ISO"
-
       - name: Test BIOS El Torito ISO boot in QEMU
-        run: bash BIOS/tests/qemu-iso-boot.sh
-
-      - name: Upload BIOS image
+        run: |
+          sed 's#EFI-gaming-x86_64.iso#bootable-gaming-x86_64.iso#' BIOS/tests/qemu-iso-boot.sh > /tmp/qemu-iso-boot.sh
+          bash /tmp/qemu-iso-boot.sh
+      - name: Upload BIOS boot image
         uses: actions/upload-artifact@v4
         with:
-          name: GameLoader-Legacy-BIOS-x86_64
+          name: bootable-gaming-legacy-bios-x86_64
           path: BIOS/build/bios.img
           if-no-files-found: error
-
-      - name: Upload EFI application
+      - name: Upload BIOS-only ISO
         uses: actions/upload-artifact@v4
         with:
-          name: GameLoader-BOOTX64
-          path: GameLoader/build/BOOTX64.EFI
-          if-no-files-found: error
-
-      - name: Upload dual-boot ISO
-        uses: actions/upload-artifact@v4
-        with:
-          name: EFI-gaming-x86_64-BIOS-UEFI-ISO
-          path: EFI-gaming-x86_64.iso
+          name: bootable-gaming-x86_64-iso
+          path: bootable-gaming-x86_64.iso
           if-no-files-found: error
