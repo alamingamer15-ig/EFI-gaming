@@ -17,6 +17,17 @@ start:
     mov [0x0508], eax
     mov al, [0x7c00 + 446 + 4]
     mov [0x050c], al
+    ; Load 128 sectors total in two BIOS-safe 64-sector chunks. The second
+    ; destination starts at physical 0x10000 to avoid a 64 KiB boundary crossing.
+    mov si, dap
+    mov dl, [drive]
+    mov ah, 0x42
+    int 0x13
+    jc error
+    mov word [dap + 4], 0
+    mov word [dap + 6], 0x1000
+    mov dword [dap + 8], 65
+    mov dword [dap + 12], 0
     mov si, dap
     mov dl, [drive]
     mov ah, 0x42
