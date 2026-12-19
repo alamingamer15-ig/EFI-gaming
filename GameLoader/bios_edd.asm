@@ -7,14 +7,14 @@ global bios_partition_size
 global bios_partition_type
 extern gdt_descriptor
 
-%define RM_SEG    0x6000
-%define RM_HANDOFF_PHYS 0x60000
-%define RM_WRITE_PHYS 0x60020
+%define RM_SEG    0x5800
+%define RM_HANDOFF_PHYS 0x58000
+%define RM_WRITE_PHYS 0x58020
 %define RM_WRITE_OFF  0x0020
-%define RM_STATUS 0x60021
-%define RM_FLAGS  0x60022
-%define RM_AH     0x60023
-%define RM_DAP    0x60030
+%define RM_STATUS 0x58021
+%define RM_FLAGS  0x58022
+%define RM_AH     0x58023
+%define RM_DAP    0x58030
 
 bios_edd_transfer:
     cld
@@ -61,7 +61,7 @@ bios_edd_transfer:
 bios_loop:
     test r13d, r13d
     jz bios_ok
-    ; Use the reserved conventional-memory window at physical 0x60000.
+    ; Use the reserved conventional-memory window at physical 0x58000.
     ; Stage two validated it against the INT 12h conventional-memory limit.
     mov byte [abs RM_WRITE_PHYS], r14b
     mov byte [abs RM_STATUS], 0
