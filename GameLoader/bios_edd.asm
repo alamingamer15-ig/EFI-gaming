@@ -163,6 +163,18 @@ rm16_entry:
     out 0xe9, al
     mov al, '5'
     out 0xe9, al
+    ; Verify the BIOS interrupt path with a geometry query before EDD.
+    mov dl, 0x80
+    mov ah, 0x08
+    sti
+    int 0x13
+    cli
+    mov al, 'G'
+    out 0xe9, al
+    xor ax, ax
+    mov ds, ax
+    mov si, 0x7e00
+    mov dl, 0x80
     mov ah, 0x42
     xor al, al
     a32 cmp byte [RM_WRITE_PHYS], 0
