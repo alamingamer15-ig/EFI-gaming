@@ -8,6 +8,7 @@ global bios_partition_type
 extern gdt_descriptor
 
 %define RM_SEG    0x6000
+%define RM_HANDOFF_PHYS 0x60000
 %define RM_WRITE_PHYS 0x60020
 %define RM_WRITE_OFF  0x0020
 %define RM_STATUS 0x60021
@@ -52,7 +53,7 @@ bios_loop:
     ; Re-seed the real-mode handoff from the verified global boot drive.
     ; BIOS firmware may reuse the low-memory scratch window during probes.
     mov al, [rel bios_boot_drive]
-    mov [abs RM_SEG], al
+    mov [abs RM_HANDOFF_PHYS], al
     test r14d, r14d
     jz .do_read
     mov rsi, r12
