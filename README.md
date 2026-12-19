@@ -10,17 +10,17 @@ An early-stage standalone x86-64 game loader for legacy BIOS / CSM. This is not 
 - LBA 1–64: fixed-location second-stage loader, loaded using BIOS EDD.
 - LBA 2048 onward: EXT2 partition (MBR type 0x83).
 
-The image is a raw 64 MiB disk image intended for USB writing, not a CD image.
+The image is a raw 64 MiB disk image intended for writing directly to a USB drive, not a CD image.
 
-## EXT2 integration
+## USB storage and EXT2
 
-The EXT2 and block-device implementation is imported from openDNX and integrated into GameLoader's freestanding build. The loader wraps the partition in the block API, initializes a primary-master ATA PIO backend, mounts EXT2, and checks for /boot/gameloader/games.
+Runtime block I/O uses BIOS Enhanced Disk Drive services (INT 13h extensions). The MBR preserves the BIOS boot-drive number, and the 64-bit loader temporarily transitions through protected mode to real mode for each EDD sector request. A low-memory bounce buffer is used for BIOS compatibility. This allows the same BIOS-visible USB mass-storage device used to boot the loader to serve as the EXT2 disk; it does not depend on the USB device appearing as a legacy IDE primary master.
 
-Driver author: **Arafat Hossain Ishan** (openDNX); adapted for bootable-gaming by the project developer. GPL-2.0 notices and the repository license are retained.
+EDD support is a firmware capability: the machine's BIOS/CSM must expose the boot device through INT 13h extensions and support 64-bit LBA packets. This is not a native xHCI/USB host-controller driver, and it cannot access a device that firmware does not expose after boot.
 
-Important limitation: the current block backend is primary-master ATA PIO. It works with QEMU IDE and compatible IDE hardware, but does not yet support generic BIOS USB mass-storage devices. A BIOS EDD thunk or USB storage driver is still required for broad physical USB support.
+The EXT2/block implementation is adapted from the author's openDNX driver. **Co-authored by @alamingamer15-ig.** The EXT2 source in this repository is dual-licensed under GPL-2.0-only OR GPL-3.0-only; see the file-level SPDX notices and the included GPL-2.0 license text. The rest of this repository remains under its existing GPL-3.0 license.
 
-The current EXT2 driver has a limited feature set and should not be trusted with valuable save data until its write paths and crash consistency have been audited and tested.
+The EXT2 driver has a limited feature set and should not be trusted with valuable save data until its write paths and crash consistency have been audited and tested.
 
 ## Files
 
