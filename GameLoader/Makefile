@@ -49,7 +49,7 @@ $(BUILD)/stage2.elf: $(OBJS) linker.ld
 	$(LD) $(LDFLAGS) -o $@ $(OBJS)
 $(BUILD)/stage2.bin: $(BUILD)/stage2.elf
 	$(OBJCOPY) -O binary $< $@
-	test "$$(stat -c%s $@)" -le 65536
+	test "$$(stat -c%s $@)" -le 97792
 $(BUILD)/bios.img: $(BUILD)/boot.bin $(BUILD)/stage2.bin package-image.sh
 	bash package-image.sh
 test-layout: $(BUILD)/bios.img

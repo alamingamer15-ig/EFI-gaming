@@ -9,8 +9,8 @@ start:
     mov sp, 0x7C00
     sti
     mov [drive], dl
-    ; Load 128 sectors total in two BIOS-safe 64-sector chunks. The second
-    ; destination starts at physical 0x10000 to avoid a 64 KiB boundary crossing.
+    ; Load up to 191 sectors total in BIOS-safe chunks. Keep each transfer
+    ; below the common 127-sector EDD limit and avoid 64 KiB boundary crossings.
     mov si, dap
     mov dl, [drive]
     mov ah, 0x42
@@ -22,6 +22,7 @@ start:
     pop ax
     test al, 1
     jnz error
+    mov word [dap + 2], 127
     mov word [dap + 4], 0
     mov word [dap + 6], 0x1000
     mov dword [dap + 8], 65
