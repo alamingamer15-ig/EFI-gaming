@@ -43,6 +43,9 @@ bios_edd_transfer:
     mov al, [abs 0x4f]
     call bios_debug_hex8
     movzx ebx, byte [rel bios_boot_drive]
+    movzx eax, r14b
+    shl eax, 8
+    or ebx, eax
     mov r15, rdi
     ; Emit the actual physical LBA and sector count passed by lwext4.
     mov al, 'L'
@@ -174,25 +177,18 @@ rm16_entry:
     out 0xe9, al
     mov al, '5'
     out 0xe9, al
-    ; Verify the BIOS interrupt path with a geometry query before EDD.
-    xor dx, dx
-    mov dl, 0x80
-    mov ah, 0x08
-    cli
-    int 0x13
-    cli
-    mov al, 'G'
-    out 0xe9, al
-    xor ax, ax
-    mov ds, ax
+    ; Select AH=42 read or AH=43 write from the carried flag in BH.
+    test bh, bh
+    jnz .do_write
+    mov ah, 0x42
+    jmp .issue_edd
+.do_write:
+    mov ah, 0x43
+.issue_edd:
     mov si, 0x7e00
     xor dx, dx
-    mov dl, 0x80
-    mov ah, 0x42
+    mov dl, bl
     xor al, al
-    a32 cmp byte [RM_WRITE_PHYS], 0
-    je .call_bios
-    mov ah, 0x43
     xor al, al
 .call_bios:
     sti
